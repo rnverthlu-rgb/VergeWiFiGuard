@@ -1,0 +1,7 @@
+*.exe
+*.log*
+networks.json
+SHA256.txt
+*.zip
+*.bak
+dist/
