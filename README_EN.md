@@ -7,7 +7,9 @@
 <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-098567"></a>
 <a href="https://github.com/rnverthlu-rgb/VergeWiFiGuard/actions/workflows/windows.yml"><img alt="Build" src="https://github.com/rnverthlu-rgb/VergeWiFiGuard/actions/workflows/windows.yml/badge.svg"></a>
 </p>
-<p align="center"><a href="https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases"><strong>Windows downloads</strong></a>　·　<a href="https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases">Releases</a>　·　<a href="README.md">简体中文</a></p>
+<p align="center"><a href="https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases/download/v2.0.0-beta.1/VergeWiFiGuard-Setup-x64.exe"><strong>Download Windows x64 installer</strong></a>　·　<a href="https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases">Releases</a>　·　<a href="README.md">简体中文</a></p>
+
+[Portable ZIP](https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases/download/v2.0.0-beta.1/VergeWiFiGuard-Win64.zip)  ·  [Checksums](https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases/download/v2.0.0-beta.1/SHA256SUMS.txt)  ·  [Windows checks](https://github.com/rnverthlu-rgb/VergeWiFiGuard/actions/runs/50966001908)
 
 > **Unsigned beta.** Windows may refuse to launch these files. Leave security protections enabled. Read the [guide](docs/UserGuide_EN.md) and [limitations](SECURITY.md) before enabling rules.
 
