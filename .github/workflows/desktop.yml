@@ -1,7 +1,7 @@
 name: Desktop
 on:
   push:
-    branches: [fix/beta2-startup, main]
+    branches: ['fix/**', main]
   workflow_dispatch:
     inputs:
       build:
@@ -25,7 +25,7 @@ jobs:
         layout: [unicode, ascii, portable]
     timeout-minutes: 7
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Build locally when testing a candidate
@@ -37,7 +37,7 @@ jobs:
           EXPECTED_MANIFEST: ${{ inputs.manifest }}
           SOURCE: ${{ inputs.build || 'candidate' }}
         run: ./tools/DesktopSmoke.ps1 -Build $env:SOURCE -Layout ${{ matrix.layout }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: actual-window-captures-${{ matrix.layout }}
