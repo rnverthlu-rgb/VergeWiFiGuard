@@ -100,7 +100,8 @@ class DesktopSmoke {
    Shot("installer");
   }
   Invoke(upgrade?"Upgrade":"Install");
-  if(Top(current.Id,1)!=IntPtr.Zero&&Top(current.Id,7)==IntPtr.Zero){
+  Until("setup response",()=>Top(current.Id,7)!=IntPtr.Zero||All().Any(x=>x.Current.Name=="OK"));
+  if(Top(current.Id,7)==IntPtr.Zero){
    Console.WriteLine("Setup showed a failure dialog; collecting managed exception from the matching installer method.");
    try{System.Reflection.Assembly.LoadFrom(setup).GetType("Installer.Setup").GetMethod("Install").Invoke(null,new object[]{dir,true,true,false});}
    catch(Exception ex){Console.WriteLine(ex.ToString());}
@@ -122,7 +123,10 @@ class DesktopSmoke {
   Launch(Path.Combine(dir,"GuardSetup.exe"),"--remove");Answer(current,7);
   Until("uninstall and profile cleanup",()=>!File.Exists(app)&&!Directory.Exists(dir)&&!File.Exists(link)&&
     !File.Exists(profile)&&Registry.GetValue(Arp,"InstallLocation",null)==null&&Registry.GetValue(Run,"VergeWiFiGuard2",null)==null);
-  foreach(var p in Process.GetProcesses().Where(x=>x.ProcessName.StartsWith("Verge-Remove-")))if(!p.HasExited)Answer(p,1);
+  var helper=Process.GetProcesses().Single(x=>x.ProcessName.StartsWith("Verge-Remove-")&&!x.HasExited);
+  Until("uninstall confirmation",()=> (window=Top(helper.Id,0))!=IntPtr.Zero);
+  Assert(All().Any(x=>x.Current.Name=="Uninstalled."),"completion text");
+  Invoke("OK");Assert(helper.WaitForExit(8000)&&helper.ExitCode==0,"uninstaller exited");
  }
  [STAThread] public static int Main(string[] args){
   if(Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT")!="github-hosted"||Environment.GetEnvironmentVariable("GITHUB_ACTIONS")!="true")return 3;
