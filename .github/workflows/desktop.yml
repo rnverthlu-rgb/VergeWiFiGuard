@@ -30,7 +30,7 @@ jobs:
       - name: Install through the real UI and launch from the shortcut
         shell: pwsh
         env:
-          SOURCE: ${{ inputs.build || 'beta1' }}
+          SOURCE: ${{ inputs.build || 'candidate' }}
         run: ./tools/DesktopSmoke.ps1 -Build $env:SOURCE -Layout ${{ matrix.layout }}
       - uses: actions/upload-artifact@v4
         if: always()

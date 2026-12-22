@@ -102,9 +102,7 @@ class DesktopSmoke {
   Invoke(upgrade?"Upgrade":"Install");
   Until("setup response",()=>Top(current.Id,7)!=IntPtr.Zero||All().Any(x=>x.Current.Name=="OK"));
   if(Top(current.Id,7)==IntPtr.Zero){
-   Console.WriteLine("Setup showed a failure dialog; collecting managed exception from the matching installer method.");
-   try{System.Reflection.Assembly.LoadFrom(setup).GetType("Installer.Setup").GetMethod("Install").Invoke(null,new object[]{dir,true,true,false});}
-   catch(Exception ex){Console.WriteLine(ex.ToString());}
+   Shot("installer-failure");
    throw new Exception("Unexpected installer dialog");
   }
   Answer(current,7);
@@ -126,6 +124,7 @@ class DesktopSmoke {
   var helper=Process.GetProcesses().Single(x=>x.ProcessName.StartsWith("Verge-Remove-")&&!x.HasExited);
   Until("uninstall confirmation",()=> (window=Top(helper.Id,0))!=IntPtr.Zero);
   Assert(All().Any(x=>x.Current.Name=="Uninstalled."),"completion text");
+  Assert(helper.Handle!=IntPtr.Zero,"retain uninstaller process handle");
   Invoke("OK");Assert(helper.WaitForExit(8000)&&helper.ExitCode==0,"uninstaller exited");
  }
  [STAThread] public static int Main(string[] args){

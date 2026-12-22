@@ -191,7 +191,7 @@ namespace Verge {
    Add(Gap(12));Add(Caption(T("恢复备份时自动重置为仅限制通信。紧急停用会解除本账户的阻断。","Imports reset to network-only. Emergency deactivation removes this account's blocks.")));
   }
   void About(){
-   Add(Box(Col(Row(Logo(64),Gap(20),Col(L("Verge Wi-Fi Guard",23,TextInk,true),Caption("2.0.0-beta.1    ·    MIT    ·    Windows x64"))),Gap(24),
+   Add(Box(Col(Row(Logo(64),Gap(20),Col(L("Verge Wi-Fi Guard",23,TextInk,true),Caption("2.0.0-beta.2    ·    MIT    ·    Windows x64"))),Gap(24),
     Caption(T("本机处理，不上传配置。仅在你主动打开项目或发行页时启动浏览器。此构建未签名。","Local processing only. Links open in your browser on demand. This build is unsigned.")),Gap(18),
     Row(Btn("GitHub",()=>Process.Start(Program.Site)),Btn(T("查看发行与更新","Check releases"),()=>Process.Start(Program.Site+"/releases")),Btn("LICENSE",()=>Process.Start(Program.Site+"/blob/main/LICENSE")))),Surface,25));
   }

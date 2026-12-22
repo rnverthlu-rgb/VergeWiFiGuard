@@ -13,7 +13,8 @@ using System.Security.Principal;
 using System.Threading;
 
 #if !HOSTED
-[assembly:AssemblyVersion("2.0.0.0")]
+[assembly:AssemblyVersion("2.0.0.2")]
+[assembly:AssemblyInformationalVersion("2.0.0-beta.2")]
 [assembly:AssemblyProduct("Verge Wi-Fi Guard Setup")]
 #endif
 namespace Installer {
@@ -54,13 +55,11 @@ namespace Installer {
   }
   static string RunLine(string path){return "\""+Path.Combine(path,App)+"\" --login";}
   static string LnkTarget(){
-   if(!File.Exists(Link))return null;
-   dynamic w=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));return (string)w.CreateShortcut(Link).TargetPath;
+   return ShortcutFile.Read(Link);
   }
   static void Shortcut(string path){
    if(path==null){if(File.Exists(Link))File.Delete(Link);return;}
-   dynamic w=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-   dynamic s=w.CreateShortcut(Link);s.TargetPath=Path.Combine(path,App);s.WorkingDirectory=path;s.Save();
+   ShortcutFile.Save(Link,Path.Combine(path,App));
   }
   static Dictionary<string,object> Snapshot(){
    using(var k=Registry.CurrentUser.OpenSubKey(ARP))return k==null?null:k.GetValueNames().ToDictionary(x=>x,x=>k.GetValue(x));
@@ -79,6 +78,7 @@ namespace Installer {
    string run=RunValue(),lnk=LnkTarget();
    if(run!=null&&run!=RunLine(dir)||lnk!=null&&!String.Equals(lnk,destination,StringComparison.OrdinalIgnoreCase))
     throw new IOException(T("同名快捷方式或启动项冲突。","Shortcut or startup name conflict."));
+   byte[] previousLink=lnk==null?null:File.ReadAllBytes(Link);
    byte[] previousApp=prev==null?null:File.ReadAllBytes(destination);
    byte[] previousInstaller=prev==null?null:File.ReadAllBytes(helper);
    byte[] app=Payload(),setup=File.ReadAllBytes(Self);
@@ -90,7 +90,7 @@ namespace Installer {
     if(!Owned(destination,Hash(app))||!Owned(helper,Hash(setup)))throw new IOException("Copy verification failed");
     changedKey=true;
     using(var k=Registry.CurrentUser.CreateSubKey(ARP)){
-     k.SetValue("DisplayName",TitleName);k.SetValue("Publisher","VergeWiFiGuard contributors");k.SetValue("DisplayVersion","2.0.0-beta.1");
+     k.SetValue("DisplayName",TitleName);k.SetValue("Publisher","VergeWiFiGuard contributors");k.SetValue("DisplayVersion","2.0.0-beta.2");
      k.SetValue("InstallLocation",dir);k.SetValue("DisplayIcon",destination);
      k.SetValue("UninstallString","\""+helper+"\" --remove");
      k.SetValue("AppHash",Hash(app));k.SetValue("SetupHash",Hash(setup));k.SetValue("NoModify",1);k.SetValue("NoRepair",1);
@@ -106,7 +106,7 @@ namespace Installer {
      if(before!=null)using(var k=Registry.CurrentUser.CreateSubKey(ARP))foreach(var val in before)k.SetValue(val.Key,val.Value);
     }
     if(changedRun)SetStartup(run);
-    if(changedLink)Shortcut(lnk==null?null:dir);
+    if(changedLink){if(previousLink==null)Shortcut(null);else File.WriteAllBytes(Link,previousLink);}
     if(newDir&&!Directory.EnumerateFileSystemEntries(dir).Any())Directory.Delete(dir);
     throw;
    }
@@ -151,11 +151,11 @@ namespace Installer {
   Setup(){
    Text=TitleName+"  ·  "+T("安装","Setup");Icon=Icon.ExtractAssociatedIcon(Self);
    Font=new Font("Microsoft YaHei UI",10);BackColor=Color.White;AutoScaleMode=AutoScaleMode.Dpi;
-   ClientSize=new Size(556,422);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
+   AutoScaleDimensions=new SizeF(96,96);ClientSize=new Size(556,422);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
    var icon=new PictureBox{Image=Image.FromStream(Assembly.GetExecutingAssembly().GetManifestResourceStream("Guard.png")),SizeMode=PictureBoxSizeMode.Zoom};
    icon.SetBounds(30,28,56,56);Controls.Add(icon);
    Label heading=new Label{Text=TitleName,AutoSize=true,Font=new Font(Font.FontFamily,17,FontStyle.Bold)};heading.Location=new Point(100,35);Controls.Add(heading);
-   Label note=new Label{Text=T("2.0.0 测试版 · 未签名，仅为当前用户安装。安装不会启用防火墙规则。请选择空文件夹。","2.0.0 beta · Unsigned. Per-user install. No firewall changes at setup. Choose an empty folder.")};
+   Label note=new Label{Text=T("2.0.0 测试版 2 · 未签名，仅为当前用户安装。安装不会启用防火墙规则。请选择空文件夹。","2.0.0 beta 2 · Unsigned. Per-user install. No firewall changes at setup. Choose an empty folder.")};
    note.SetBounds(32,100,490,55);Controls.Add(note);
    folder.Text=old??Path.Combine(Local,"Programs","VergeWiFiGuard2");folder.ReadOnly=old!=null;folder.Location=new Point(32,161);Controls.Add(folder);
    Button browse=new Button{Text=T("浏览…","Browse…"),Enabled=old==null};browse.SetBounds(416,157,100,34);Controls.Add(browse);
@@ -169,7 +169,7 @@ namespace Installer {
     try{Install(folder.Text,link.Checked,startup.Checked,false);
      if(MessageBox.Show(T("安装完成。打开助手？","Setup complete. Open Guard?"),TitleName,MessageBoxButtons.YesNo)==DialogResult.Yes)Process.Start(Path.Combine(folder.Text,App));
      Close();
-    }catch(Exception e){MessageBox.Show(e.Message,TitleName);}
+    }catch(Exception e){MessageBox.Show(T("未能完成安装或启动。请核对路径和桌面权限，保留系统安全设置。","Setup or launch failed. Check the folder and desktop permissions. Keep security enabled.")+"\n"+e.Message+" (0x"+e.HResult.ToString("X8")+")",TitleName);}
    };
   }
   [STAThread] static int Main(string[] a){

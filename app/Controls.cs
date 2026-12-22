@@ -92,7 +92,7 @@ namespace Verge {
      b.Content=Row(Glyph(symbols[i],i==page?Primary:Hint),L(Pages()[i],14,i==page?Primary:TextInk,i==page));menu.Children.Add(b);
     }
     var nav=new DockPanel();
-    var badge=Col(Caption("2.0.0  ·  BETA 1"),Gap(4),Caption(T("仅在本机运行","Local only")));
+    var badge=Col(Caption("2.0.0  ·  BETA 2"),Gap(4),Caption(T("仅在本机运行","Local only")));
     badge.Margin=new Thickness(28,0,8,24);DockPanel.SetDock(badge,Dock.Bottom);nav.Children.Add(badge);nav.Children.Add(menu);
     var bar=new Border{Width=195,Child=nav,Background=Side,BorderBrush=Edge,BorderThickness=new Thickness(0,0,1,0)};
     DockPanel.SetDock(bar,Dock.Left);host.Children.Add(bar);

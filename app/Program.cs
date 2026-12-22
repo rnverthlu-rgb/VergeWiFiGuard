@@ -5,8 +5,8 @@ using System.Threading;
 using System.Diagnostics;
 using Microsoft.Win32;
 using System.IO;
-[assembly:AssemblyVersion("2.0.0.0")]
-[assembly:AssemblyInformationalVersion("2.0.0-beta.1")]
+[assembly:AssemblyVersion("2.0.0.2")]
+[assembly:AssemblyInformationalVersion("2.0.0-beta.2")]
 [assembly:AssemblyProduct("Verge Wi-Fi Guard")]
 namespace Verge {
  public static class Program {

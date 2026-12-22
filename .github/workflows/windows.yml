@@ -1,7 +1,7 @@
 name: Windows
 on:
   push:
-    branches: [main, 'develop/**']
+    branches: [main, 'develop/**', 'fix/**']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -28,6 +28,20 @@ jobs:
           Invoke-Compiler /target:exe /define:HOSTED /main:Hosted /out:dist\RunnerCheck.exe '/resource:dist\VergeWiFiGuard.exe,App.bin' app\*.cs setup\*.cs tests\Hosted.cs
           ./dist/RunnerCheck.exe
           if ($LASTEXITCODE) { throw 'Hosted integration failed' }
+      - name: Install and exercise the exact release files
+        if: github.event_name == 'push' && github.repository == 'rnverthlu-rgb/VergeWiFiGuard'
+        shell: pwsh
+        run: |
+          ./tools/DesktopSmoke.ps1 -Build candidate -Layout unicode
+          New-Item -ItemType Directory -Path dist/publish | Out-Null
+          Copy-Item dist/VergeWiFiGuard-Setup-x64.exe,dist/VergeWiFiGuard-Win64.zip,dist/VergeWiFiGuard.exe,dist/SHA256SUMS.txt,docs/UserGuide.md,docs/UserGuide_EN.md,CHANGELOG.md -Destination dist/publish
+      - uses: actions/upload-artifact@v4
+        if: success() && github.event_name == 'push' && github.repository == 'rnverthlu-rgb/VergeWiFiGuard'
+        with:
+          name: verified-package
+          path: dist/publish/
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: success()
         with:
