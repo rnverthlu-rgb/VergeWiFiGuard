@@ -61,7 +61,13 @@ namespace Verge {
    Test("33 second instance mutex",()=>{string id="VWG-"+Guid.NewGuid().ToString("N");bool first,second;using(var a=new System.Threading.Mutex(true,id,out first))using(var b=new System.Threading.Mutex(true,id,out second))return first&&!second;});
    Test("34 admin and identity",()=>!Broker.Authorized(false,"a","a")&&!Broker.Authorized(true,"b","c"));
    Test("35 policy error mapping",()=>Broker.LaunchError(1260).StartsWith("Blocked")&&Broker.LaunchError(577).StartsWith("Blocked"));
-   Test("legacy allowlist import",()=>Files.ImportNetworks(Encoding.UTF8.GetBytes("{\"mode\":\"allow\",\"networks\":[\"Orchid Lab\"]}")).Match(other)==Verdict.Deny);
+   Test("legacy allowlist import",()=>{
+    var list=Files.ImportNetworks(Encoding.UTF8.GetBytes("{\"mode\":\"allow\",\"networks\":[\"Orchid Lab\"]}"));
+    if(list.Ready()||list.Match(other)!=Verdict.Off)return false;
+    var current=Rules(false);
+    current.ReplaceNetworks(list);
+    return current.Targets().Count()==1&&current.Match(other)==Verdict.Deny&&current.Match(lab)==Verdict.Pass;
+   });
    Test("missing configuration schema",()=>Throws(()=>Files.Decode(Encoding.UTF8.GetBytes("{}"))));
    Test("case sensitive",()=>Rules().Match(new Sample(0,"orchid lab"))==Verdict.Pass);
    Test("invalid paths",()=>!Options.LocalExe(@"D:\Data\..\tool.exe")&&!Options.LocalExe(@"D:\Tests\tool.exe:stream.exe"));

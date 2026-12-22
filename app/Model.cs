@@ -37,6 +37,10 @@ namespace Verge {
   }
   public IEnumerable<Item> Targets(){return Apps.Where(x=>x.On && (String.IsNullOrEmpty(x.Parent)||Apps.Any(y=>y.On&&y.Value==x.Parent)));}
   public bool Ready(){return Completed&&Targets().Any()&&Wifi.Any(n=>n.On);}
+  public void ReplaceNetworks(Options list){
+   if(list==null||!list.Valid())throw new InvalidDataException();
+   Wifi=list.Wifi;Strict=list.Strict;
+  }
   public bool Valid(){
    return Schema==2&&Wifi!=null&&Apps!=null&&Wifi.Count<=256&&Apps.Count<=32&&
     Wifi.All(w=>w!=null&&ValidSSID(w.Value))&&Wifi.Select(w=>w.Value).Distinct(StringComparer.Ordinal).Count()==Wifi.Count&&

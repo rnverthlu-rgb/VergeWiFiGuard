@@ -156,7 +156,7 @@ namespace Verge {
    if(!Editable())return;
    byte[] bytes=File.ReadAllBytes(file);Options read=wifi?Files.ImportNetworks(bytes):Files.Decode(bytes);
    if(!Yes(T("替换当前配置？请核对来源并重新确认保护。","Replace settings? Review the source before enabling protection.")))return;
-   if(wifi){cfg.Wifi=read.Wifi;cfg.Strict=read.Strict;}
+   if(wifi){cfg.ReplaceNetworks(read);}
    else{cfg=read;cfg.Resume=false;cfg.CloseMode=0;broken=false;}
    Save();TrayMenu();Render();
   }
