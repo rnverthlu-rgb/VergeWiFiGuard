@@ -115,13 +115,16 @@ namespace Verge {
     return fields[2];
    }
   }
+  public static string LaunchError(int code){return code==1223?"Cancelled / 已取消":code==1260||code==4551||code==577?"Blocked by policy. Keep security enabled. / 系统策略已阻止，请保持安全设置。":"Cannot start / 无法启动"; }
   public static Process Launch(string args){
-   return Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location,args+" "+Sid){UseShellExecute=true,Verb="runas"});
+   try{return Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location,args+" "+Sid){UseShellExecute=true,Verb="runas"});}
+   catch(System.ComponentModel.Win32Exception e){throw new InvalidOperationException(LaunchError(e.NativeErrorCode)+" ("+e.NativeErrorCode+")");}
   }
+  public static bool Authorized(bool admin,string subject,string requester){return admin&&subject==requester;}
   static bool Ask(string s){return MessageBox.Show(s,"Verge Wi-Fi Guard",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes;}
   public static int Enter(string[] args){
    try{
-    if(!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)||args.Last()!=Sid)
+    if(!Authorized(new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator),Sid,args.Last()))
      throw new UnauthorizedAccessException("Use the same administrator account.");
     using(var single=new Mutex(false,@"Global\VWG.Policy."+Sid)){
      try{if(!single.WaitOne(0))throw new InvalidOperationException("Pause the active session first.");}catch(AbandonedMutexException){}

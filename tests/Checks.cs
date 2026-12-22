@@ -58,6 +58,11 @@ namespace Verge {
    Test("30 cold start",()=>!CheckGate(Rules(true),0));
    Test("31 bad configuration",()=>Throws(()=>Files.Decode(Encoding.UTF8.GetBytes("{"))));
    Test("32 backup",()=>{string p=Path.Combine("dist","profile-test.json");Files.Save(p,Rules());Files.Save(p,Rules(true));return Files.Decode(File.ReadAllBytes(p)).Strict&&!Files.Decode(File.ReadAllBytes(p+".bak")).Strict;});
+   Test("33 second instance mutex",()=>{string id="VWG-"+Guid.NewGuid().ToString("N");bool first,second;using(var a=new System.Threading.Mutex(true,id,out first))using(var b=new System.Threading.Mutex(true,id,out second))return first&&!second;});
+   Test("34 admin and identity",()=>!Broker.Authorized(false,"a","a")&&!Broker.Authorized(true,"b","c"));
+   Test("35 policy error mapping",()=>Broker.LaunchError(1260).StartsWith("Blocked")&&Broker.LaunchError(577).StartsWith("Blocked"));
+   Test("legacy allowlist import",()=>Files.ImportNetworks(Encoding.UTF8.GetBytes("{\"mode\":\"allow\",\"networks\":[\"Orchid Lab\"]}")).Match(other)==Verdict.Deny);
+   Test("missing configuration schema",()=>Throws(()=>Files.Decode(Encoding.UTF8.GetBytes("{}"))));
    Test("case sensitive",()=>Rules().Match(new Sample(0,"orchid lab"))==Verdict.Pass);
    Test("invalid paths",()=>!Options.LocalExe(@"D:\Data\..\tool.exe")&&!Options.LocalExe(@"D:\Tests\tool.exe:stream.exe"));
    Test("disabled list",()=>{var c=Rules(true);c.Wifi.First().On=false;return !c.Ready();});

@@ -124,6 +124,7 @@ namespace Verge {
      var badge=Caption(demo?T("未运行","Not running"):T("待检查","Pending"));
      if(!cfg.Targets().Contains(it))badge.Text=T("不参与保护","Excluded");
      badges[it.Value]=badge;text.Children.Add(badge);
+     if(!demo&&cfg.Targets().Contains(it))text.Children.Add(Caption(Word(state)));
      if(it.Parent==null)actions.Children.Insert(0,Btn(T("关联核心","Link core"),()=>Choose(null,it)));
      else text.Children.Add(Caption("↳ "+Path.GetFileName(it.Parent)));
     }
@@ -153,7 +154,7 @@ namespace Verge {
   }
   void Restore(string file,bool wifi){
    if(!Editable())return;
-   Options read=Files.Decode(File.ReadAllBytes(file));
+   byte[] bytes=File.ReadAllBytes(file);Options read=wifi?Files.ImportNetworks(bytes):Files.Decode(bytes);
    if(!Yes(T("替换当前配置？请核对来源并重新确认保护。","Replace settings? Review the source before enabling protection.")))return;
    if(wifi){cfg.Wifi=read.Wifi;cfg.Strict=read.Strict;}
    else{cfg=read;cfg.Resume=false;cfg.CloseMode=0;broken=false;}
@@ -162,7 +163,7 @@ namespace Verge {
   void Export(bool wifi){
    var d=new SaveFileDialog{Filter="Guard JSON|*.json",FileName=wifi?"wifi-rules.json":"guard-backup.json"};
    if(d.ShowDialog(this)==true){
-    if(String.Equals(d.FileName,Files.Config,StringComparison.OrdinalIgnoreCase))throw new IOException("Choose a separate file");
+    if(d.FileName.StartsWith(Files.Home+"\\",StringComparison.OrdinalIgnoreCase))throw new IOException("Choose a separate file");
     File.WriteAllBytes(d.FileName,Files.Encode(wifi?new Options{Wifi=cfg.Wifi,Strict=cfg.Strict}:cfg));
    }
   }

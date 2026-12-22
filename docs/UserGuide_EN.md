@@ -2,7 +2,7 @@
 
 Unsigned beta for Windows 10/11 x64 with .NET Framework 4.8. If Windows blocks the application, keep its security controls in place. Save work and have a separate connection available before enabling restrictions.
 
-1. Run the per-user installer or unzip and start VergeWiFiGuard.exe. Both editions use local settings. Exit v2 from the tray before updating. Back up and uninstall the original v1 separately. The v2 installer deliberately leaves legacy firewall policy alone.
+1. Run the per-user installer or unzip and start VergeWiFiGuard.exe. Both editions use local settings. Exit v2 from the tray before updating. Back up and uninstall the original v1 separately. Use Wi-Fi rules → Import to read a saved v1 networks.json. Review the list and select applications again. The installer leaves legacy firewall policy alone.
 2. Choose a blocklist to restrict listed Wi-Fi names, or an allowlist to permit only listed connections. All connected Wi-Fi interfaces must pass. Unknown, transitioning, disconnected and Ethernet-only states request blocking in either mode. Other interfaces do not authorize Wi-Fi. The app cannot guarantee which interface carries traffic.
 3. Enter exact case-sensitive UTF-8 names, including spaces, up to 32 bytes and 256 entries. The current connection may require Windows location consent. Unsupported encodings count as unknown.
 4. Choose up to 32 local EXEs. Link each separate background core yourself. Review paths after updates. Never select OS components or security services. Network-only is the default. Optional window close or delayed forced termination can leave proxy or TUN settings behind or lose unsaved work. Do not assume every process can be closed.

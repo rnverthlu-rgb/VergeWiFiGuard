@@ -99,14 +99,20 @@ namespace Verge {
     sample.Error!=0?T("连接未知或切换中","Unknown or transitioning"):sample.Names.Length==0?T("未连接无线网络","No Wi-Fi"):T("已识别当前 Wi-Fi","Wi-Fi detected");
    lastLabel.Text=recent.Length>0?recent:T("暂无本次会话记录","No activity this session");
   }
-  bool ConfirmDeny(){var current=radio.Read();return current.Error==0&&cfg.Match(current)==Verdict.Deny;}
+  bool ConfirmDeny(){
+   using(var key=Microsoft.Win32.Registry.LocalMachine.OpenSubKey(Broker.Key)){
+    if(key==null||!new WindowsFilter(key).Read(true))return false;
+   }
+   var current=radio.Read();return current.Error==0&&cfg.Match(current)==Verdict.Deny;
+  }
   void Tick(){
    if(demo)return;
    string before=state;
    try{
     sample=radio==null?new Sample(-1):radio.Read();
-    if(Active&&child.HasExited){int exit=child.ExitCode;child.Dispose();child=null;cancel.Dispose();orphan=Broker.Leftovers();if(exit!=0&&exit!=2)Record("error");TrayMenu();Render();}
+    if(Active&&child.HasExited){int exit=child.ExitCode;child.Dispose();child=null;cancel.Dispose();orphan=Broker.Leftovers();if(exit!=0&&exit!=2)Record("error");if(exit==2){cfg.Resume=false;Save();}TrayMenu();Render();}
     state=Active?Broker.Report(token):orphan?"orphan":"off";
+    if(state=="open"&&cfg.Match(sample)!=Verdict.Pass)state="pending";
     bool close=Active&&state=="restricted"&&sample.Error==0&&cfg.Match(sample)==Verdict.Deny;
     if(!close)processes.Cancel();
     if(close&&cfg.CloseMode!=0||page==2&&IsVisible){
@@ -116,7 +122,7 @@ namespace Verge {
      }
     }
    }catch{state="error";processes.Cancel();}
-   if(before!=state){Record(state);SetTrayIcon();}
+   if(before!=state){Record(state);SetTrayIcon();if(page==2&&wizard==0)Render();}
    UpdateLabels();
   }
   [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool DestroyIcon(IntPtr icon);

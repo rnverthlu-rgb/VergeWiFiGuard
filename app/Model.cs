@@ -93,8 +93,21 @@ namespace Verge {
   public static byte[] Encode(object o){return Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(o));}
   public static Options Decode(byte[] data){
    if(data.Length>262144)throw new InvalidDataException();
-   var v=new JavaScriptSerializer{RecursionLimit=10}.Deserialize<Options>(new UTF8Encoding(false,true).GetString(data));
+   var codec=new JavaScriptSerializer{RecursionLimit=10};
+   var source=new UTF8Encoding(false,true).GetString(data);
+   var keys=codec.Deserialize<Dictionary<string,object>>(source);
+   if(keys==null||new[]{"Schema","Wifi","Apps","Strict"}.Any(x=>!keys.ContainsKey(x)))throw new InvalidDataException("Invalid profile");
+   var v=codec.Deserialize<Options>(source);
    if(v==null||!v.Valid())throw new InvalidDataException();return v;
+  }
+  public class Legacy {public string mode{get;set;} public string[] networks{get;set;}}
+  public static Options ImportNetworks(byte[] bytes){
+   if(bytes.Length>262144)throw new InvalidDataException();
+   var data=new JavaScriptSerializer{RecursionLimit=10}.Deserialize<Legacy>(new UTF8Encoding(false,true).GetString(bytes));
+   if(data==null||data.networks==null)return Decode(bytes);
+   var v=new Options{Strict=data.mode=="allow",Wifi=data.networks.Select(x=>new Item(x)).ToList()};
+   if(data.mode!="allow"&&data.mode!="block"||!v.Valid())throw new InvalidDataException("Invalid v1 profile");
+   return v;
   }
   public static void Save(string p,Options v){
    if(!v.Valid())throw new InvalidDataException();
