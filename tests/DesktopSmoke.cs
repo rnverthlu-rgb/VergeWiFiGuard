@@ -22,6 +22,7 @@ class DesktopSmoke {
  static string phase;
  [DllImport("user32.dll")] static extern IntPtr GetDlgItem(IntPtr h,int id);
  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h,int msg,IntPtr w,IntPtr l);
  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h,int msg,IntPtr w,IntPtr l);
  [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h,IntPtr dc,uint flags);
  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h,out Rectangle rect);
@@ -139,11 +140,23 @@ class DesktopSmoke {
    return field!=null;
   });
   var value=(ValuePattern)field.GetCurrentPattern(ValuePattern.Pattern);
-  value.SetValue(path);Thread.Sleep(250);
+  // Send the final character as real edit input so the shell receives EN_CHANGE.
+  IntPtr edit=(IntPtr)field.Current.NativeWindowHandle;
+  Assert(edit!=IntPtr.Zero,"native filename field");
+  string prefix=path.Substring(0,path.Length-1);
+  value.SetValue(prefix);
+  SendMessage(edit,0xB1,(IntPtr)prefix.Length,(IntPtr)prefix.Length);
+  SendMessage(edit,0x102,(IntPtr)path[path.Length-1],IntPtr.Zero);Thread.Sleep(300);
   Assert(value.Current.Value==path,"file name readback");
   var dialog=window;
   Invoke(save?"Save":"Open");
   Until("file dialog closed",()=>!IsWindowVisible(dialog));
+  if(save&&!File.Exists(path)){
+   Console.WriteLine("File picker diagnostic: fallback file present="+File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"wifi-rules.json")));
+   Console.WriteLine("Test directory files: "+String.Join(", ",Directory.GetFiles(Path.GetDirectoryName(path)).Select(x=>Path.GetFileName(x))));
+   window=Top(current.Id,0);
+   if(window!=IntPtr.Zero&&window!=owner)Console.WriteLine(String.Join(" | ",All().Select(x=>x.Current.Name).Take(6)));
+  }
   window=owner;
  }
  static void ExercisePages(){

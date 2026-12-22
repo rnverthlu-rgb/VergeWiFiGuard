@@ -32,7 +32,9 @@ All connected Wi-Fi adapters must pass. Names are case-sensitive. Choose network
 
 ## Questions and recovery
 
-**How does it work?** Native Wi-Fi events and periodic reads drive an elevated Windows Firewall component. The desktop stays unelevated. Readback verifies rules, never packets. Crashes, stale flows and transitions can leave a gap or a stale block. This is not a VPN or a zero-traffic guarantee.
+**Missing window?** Relaunch Beta 2 to restore the existing window. Choose Exit Guard in the sidebar to quit. Beta 2 fixes a desktop shortcut failure on some Unicode paths in Beta 1. Exit 2.x before updating it in place.
+
+**How does it work?** Native Wi-Fi events and periodic reads drive an elevated Windows Firewall component. The desktop stays unelevated. The UI reports rule readback. A disposable Windows Server 2022 runner exercised new IPv4 TCP connections with a dedicated test program. Consumer Windows 10/11, non-admin accounts, wireless roaming and actual proxy traffic still need validation. Crashes, stale flows and transitions can leave a gap or a stale block. This is not a VPN or a zero-traffic guarantee.
 
 **Why is my network unknown?** Windows may require location permission. Ethernet alone is not Wi-Fi. Verify the connection and permissions. If a proxy is blocked, other software may lose access.
 
