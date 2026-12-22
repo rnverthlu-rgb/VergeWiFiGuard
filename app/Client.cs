@@ -16,6 +16,7 @@ using Drawing=System.Drawing;
 namespace Verge {
  public partial class Client:Window {
   Options cfg=new Options(); Radio radio; Sample sample=new Sample(-1); bool demo,closing,broken,orphan;
+  bool disposed;
   int page,wizard;string search="",state="off",token;
   Process child;EventWaitHandle cancel;Forms.NotifyIcon tray;
   readonly DispatcherTimer timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(3)};
@@ -27,6 +28,12 @@ namespace Verge {
   bool Active {get{return child!=null;}}
   public Client(bool preview,bool login){
    demo=preview;Title="Verge Wi-Fi Guard";Width=1040;Height=735;MinWidth=940;MinHeight=635;
+   SizeChanged+=delegate{FitContent();};
+   if(!demo){
+    Rect area=SystemParameters.WorkArea;
+    MinWidth=Math.Min(720,area.Width);MinHeight=Math.Min(460,area.Height);
+    Width=Math.Min(Width,area.Width);Height=Math.Min(Height,area.Height);
+   }
    UseLayoutRounding=true;FontFamily=new FontFamily("Segoe UI, Microsoft YaHei UI");WindowStartupLocation=WindowStartupLocation.CenterScreen;
    var im=new BitmapImage();im.BeginInit();im.StreamSource=Assembly.GetExecutingAssembly().GetManifestResourceStream("Guard.png");im.CacheOption=BitmapCacheOption.OnLoad;im.EndInit();Icon=im;
    if(demo)return;
@@ -47,10 +54,15 @@ namespace Verge {
    Closing+=delegate(object sender,System.ComponentModel.CancelEventArgs e){
     if(!closing&&cfg.Tray){e.Cancel=true;Hide();return;}
     if(Active){try{if(!Stop()){e.Cancel=true;return;}}catch{e.Cancel=true;Info(Word("error"));return;}}
-    timer.Stop();if(radio!=null)radio.Dispose();tray.Visible=false;tray.Dispose();
+    disposed=true;timer.Stop();if(radio!=null)radio.Dispose();tray.Visible=false;tray.Dispose();
    };
   }
-  void Open(int id){Show();WindowState=WindowState.Normal;Activate();Navigate(id);}
+  public void RestoreWindow(){
+   if(closing||disposed)return;
+   Show();if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;Activate();
+  }
+  void ExitGuard(){Show();closing=true;Close();closing=false;}
+  void Open(int id){RestoreWindow();Navigate(id);}
   void TrayMenu(){
    var m=new Forms.ContextMenuStrip();
    m.Items.Add(T("打开概览","Open overview"),null,delegate{Open(0);});
@@ -58,7 +70,7 @@ namespace Verge {
    m.Items.Add(Active?T("停用保护","Pause"):T("启用保护","Resume"),null,delegate{Open(0);Safe(Toggle);});
    m.Items.Add(T("保护记录","Activity"),null,delegate{Open(3);});
    m.Items.Add(T("设置","Settings"),null,delegate{Open(4);});
-   m.Items.Add(T("退出","Exit"),null,delegate{Show();closing=true;Close();closing=false;});
+   m.Items.Add(T("退出","Exit"),null,delegate{ExitGuard();});
    var previous=tray.ContextMenuStrip;tray.ContextMenuStrip=m;if(previous!=null)previous.Dispose();
   }
   string Word(string x){

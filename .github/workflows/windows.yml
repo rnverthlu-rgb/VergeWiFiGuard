@@ -25,6 +25,7 @@ jobs:
         shell: pwsh
         run: |
           . ./Build.ps1 -DefinitionsOnly
+          Invoke-Compiler /target:exe /out:dist\TestConnection.exe tests\Probe.cs
           Invoke-Compiler /target:exe /define:HOSTED /main:Hosted /out:dist\RunnerCheck.exe '/resource:dist\VergeWiFiGuard.exe,App.bin' app\*.cs setup\*.cs tests\Hosted.cs
           ./dist/RunnerCheck.exe
           if ($LASTEXITCODE) { throw 'Hosted integration failed' }

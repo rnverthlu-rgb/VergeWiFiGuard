@@ -18,6 +18,10 @@ foreach($f in $files[0..2]){
  if((Get-Content "$dir/SHA256SUMS.txt") -notcontains "$sum  $f"){throw 'Checksum mismatch'}
  Write-Host "$sum $f"
 }
+if($Layout -eq 'ascii' -and $Build -ne 'beta1'){
+ Invoke-WebRequest -Uri "https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases/download/v2.0.0-beta.1/VergeWiFiGuard-Setup-x64.exe" -OutFile "$dir/previous.exe" -TimeoutSec 45 -MaximumRetryCount 2
+ if((Get-FileHash "$dir/previous.exe").Hash -ne '50C52A3811AACAC0435443D3435F09D189A9C0E2FFD6A2E1C2B9B37CCFCDC4EF'){throw 'Unexpected upgrade fixture'}
+}
 Expand-Archive "$dir/VergeWiFiGuard-Win64.zip" "$dir/portable"
 if((Get-FileHash "$dir/portable/VergeWiFiGuard.exe").Hash -ne (Get-FileHash "$dir/VergeWiFiGuard.exe").Hash){throw 'Unexpected portable executable'}
 . ./Build.ps1 -DefinitionsOnly

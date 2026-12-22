@@ -49,7 +49,7 @@ class DesktopSmoke {
   throw new Exception("Timeout: "+label);
  }
  static void Assert(bool ok,string label){if(!ok)throw new Exception(label);Console.WriteLine("OK "+label);}
- static string Hash(string path){using(var h=SHA256.Create())using(var f=File.OpenRead(path))return BitConverter.ToString(h.ComputeHash(f));}
+ static string Hash(string path){using(var h=SHA256.Create())using(var f=File.OpenRead(path))return BitConverter.ToString(h.ComputeHash(f)).Replace("-","");}
  static void Shot(string name){
   Thread.Sleep(500);
   Rectangle r;if(!GetWindowRect(window,out r))return;
@@ -107,9 +107,54 @@ class DesktopSmoke {
   }
   Answer(current,7);
   Assert(current.WaitForExit(8000)&&current.ExitCode==0,"setup exited");
-  Assert(File.Exists(app)&&Hash(app)==Hash(Path.Combine(Path.GetDirectoryName(setup),"VergeWiFiGuard.exe")),"installed bytes");
+  Assert(File.Exists(app)&&Hash(app)==(Path.GetFileName(setup)=="previous.exe"?"AA06E2F1B44A740F47EBB6AD697918CF10CFD5606BEDEBF6A69EA0E946CE105A":Hash(Path.Combine(Path.GetDirectoryName(setup),"VergeWiFiGuard.exe"))),"installed bytes");
   Assert(File.Exists(link)&&Registry.GetValue(Arp,"InstallLocation",null) as string==dir,"shortcut and registration");
   Assert((string)Registry.GetValue(Run,"VergeWiFiGuard2",null)=="\""+app+"\" --login","startup command");
+ }
+ static void RestoreSecondLaunch(){
+  PostMessage(window,16,IntPtr.Zero,IntPtr.Zero);
+  Until("hidden to tray",()=>!IsWindowVisible(window)&&!current.HasExited);
+  using(var second=Process.Start(app)){
+   Assert(second.WaitForExit(7000)&&second.ExitCode==0,"second launch forwarded");
+  }
+  Until("original window restored",()=>IsWindowVisible(window)&&!current.HasExited);
+ }
+ static void Edit(string button,string input){
+  var owner=window;
+  Invoke(button);
+  Until("editor opened",()=>(window=Top(current.Id,0))!=IntPtr.Zero&&owner!=window);
+  var field=Control(ControlType.Edit,null);
+  ((ValuePattern)field.GetCurrentPattern(ValuePattern.Pattern)).SetValue(input);
+  Invoke("Save");window=owner;
+  Until("list contains "+input,()=>All().Any(x=>x.Current.Name==input));
+ }
+ static void ExercisePages(){
+  Invoke("Wi-Fi rules");Invoke("Select");
+  Edit("＋ Add Wi-Fi","Fixture Hall");
+  Edit("Edit","Fixture Hall 2");
+  Invoke("On");Invoke("Off");Invoke("Search");Shot("networks");
+  Invoke("Delete");Answer(current,6);
+  Until("network removed",()=>!All().Any(x=>x.Current.Name=="Fixture Hall 2"));
+  Invoke("Applications");Control(ControlType.Button,"＋ Add app");
+  Invoke("Activity");Invoke("Filter");Invoke("About");Control(ControlType.Button,"Check releases");
+  Invoke("Settings");Invoke("System");Invoke("Light");
+  Invoke("English");Control(ControlType.Button,"简体中文");
+  Invoke("概览");Control(ControlType.Button,"启用保护");Shot("chinese-dark");
+  Invoke("设置");Invoke("简体中文");Invoke("Dark");
+  Invoke("Block traffic only");Invoke("Ask apps to close");Invoke("Force if necessary");
+  Invoke("45 s");Invoke("14");Invoke("Overview");
+  Assert(File.ReadAllText(profile).Contains("\"Strict\":true"),"allowlist persisted");
+ }
+ static void CorruptAndRecover(){
+  Assert(File.Exists(profile+".bak"),"profile backup exists");
+  File.WriteAllText(profile,"{");
+  Launch(app,"");
+  Until("damaged profile prompt",()=> (window=Top(current.Id,0))!=IntPtr.Zero&&All().Any(x=>x.Current.Name.Contains("Profile damaged")));
+  Invoke("OK");window=Top(current.Id,0);
+  Invoke("Settings");Invoke("Previous");Answer(current,6);
+  Until("restored settings",()=>File.ReadAllText(profile).Contains("\"Schema\":2"));
+  Invoke("Exit Guard");
+  Assert(current.WaitForExit(10000)&&current.ExitCode==0,"exit via sidebar");
  }
  static void Close(){
   PostMessage(window,16,IntPtr.Zero,IntPtr.Zero);
@@ -142,6 +187,9 @@ class DesktopSmoke {
     Launch(Path.Combine(root,"portable","VergeWiFiGuard.exe"),"");
     Control(ControlType.Button,"Continue");Shot("welcome");Console.WriteLine("PORTABLE LAUNCH PASS");return 0;
    }
+   string latest=setup;
+   bool upgradeFromRelease=File.Exists(Path.Combine(root,"previous.exe"));
+   if(upgradeFromRelease)setup=Path.Combine(root,"previous.exe");
    Install(false);
    Launch(link,"");
    Control(ControlType.Button,"Continue");Shot("welcome");
@@ -149,6 +197,7 @@ class DesktopSmoke {
    Control(ControlType.Button,"＋ Add Wi-Fi");Invoke("Continue");
    Invoke("Save without enabling");
    Control(ControlType.Button,"Enable protection");Shot("dashboard");
+   if(args[0]!="beta1"&&!upgradeFromRelease){RestoreSecondLaunch();ExercisePages();}
    Invoke("Protection settings");Control(ControlType.Button,"Recovery");
    // Turn off tray-on-close via the actual settings controls.
    var toggles=All().Where(x=>x.Current.ControlType==ControlType.Button&&x.Current.Name=="On").ToArray();
@@ -156,10 +205,12 @@ class DesktopSmoke {
    ((InvokePattern)toggles[1].GetCurrentPattern(InvokePattern.Pattern)).Invoke();Thread.Sleep(400);
    Close();
    string original=Hash(profile);
-   Install(true);
+   setup=latest;Install(true);
+   if(upgradeFromRelease)Console.WriteLine("Beta 1 to Beta 2 in-place upgrade");
    Assert(original==Hash(profile),"upgrade preserved settings");
    Launch(app,"");Control(ControlType.Button,"Edit Wi-Fi");Invoke("Edit Wi-Fi");Control(ControlType.Button,"Search");
-   Shot("networks");Close();
+   Shot("after-upgrade");Close();
+   if(args[0]!="beta1")CorruptAndRecover();
    Launch(Path.Combine(root,"portable","VergeWiFiGuard.exe"),"");
    Control(ControlType.Button,"Enable protection");Close();
    Uninstall();Console.WriteLine("END-TO-END PASS "+phase);return 0;
