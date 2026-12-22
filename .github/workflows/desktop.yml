@@ -15,6 +15,10 @@ jobs:
   desktop:
     if: github.repository == 'rnverthlu-rgb/VergeWiFiGuard'
     runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        layout: [unicode, ascii, portable]
     timeout-minutes: 7
     steps:
       - uses: actions/checkout@v4
@@ -27,11 +31,11 @@ jobs:
         shell: pwsh
         env:
           SOURCE: ${{ inputs.build || 'beta1' }}
-        run: ./tools/DesktopSmoke.ps1 -Build $env:SOURCE
+        run: ./tools/DesktopSmoke.ps1 -Build $env:SOURCE -Layout ${{ matrix.layout }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: actual-window-captures
+          name: actual-window-captures-${{ matrix.layout }}
           path: dist/desktop/*.png
           if-no-files-found: warn
           retention-days: 7

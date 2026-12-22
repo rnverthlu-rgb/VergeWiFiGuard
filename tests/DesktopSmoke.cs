@@ -100,6 +100,12 @@ class DesktopSmoke {
    Shot("installer");
   }
   Invoke(upgrade?"Upgrade":"Install");
+  if(Top(current.Id,1)!=IntPtr.Zero&&Top(current.Id,7)==IntPtr.Zero){
+   Console.WriteLine("Setup showed a failure dialog; collecting managed exception from the matching installer method.");
+   try{System.Reflection.Assembly.LoadFrom(setup).GetType("Installer.Setup").GetMethod("Install").Invoke(null,new object[]{dir,true,true,false});}
+   catch(Exception ex){Console.WriteLine(ex.ToString());}
+   throw new Exception("Unexpected installer dialog");
+  }
   Answer(current,7);
   Assert(current.WaitForExit(8000)&&current.ExitCode==0,"setup exited");
   Assert(File.Exists(app)&&Hash(app)==Hash(Path.Combine(Path.GetDirectoryName(setup),"VergeWiFiGuard.exe")),"installed bytes");
@@ -121,14 +127,18 @@ class DesktopSmoke {
  [STAThread] public static int Main(string[] args){
   if(Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT")!="github-hosted"||Environment.GetEnvironmentVariable("GITHUB_ACTIONS")!="true")return 3;
   try{
-   phase=args[0];
+   phase=args[0]+"-"+args[2];
    string root=Path.GetFullPath(args[1]);
    setup=Path.Combine(root,"VergeWiFiGuard-Setup-x64.exe");
-   dir=Path.Combine(Environment.GetEnvironmentVariable("RUNNER_TEMP"),"测试 安装","Guard Space");
+   dir=Path.Combine(Environment.GetEnvironmentVariable("RUNNER_TEMP"),args[2]=="ascii"?"Installer Test":"测试 安装","Guard Space");
    app=Path.Combine(dir,"VergeWiFiGuard.exe");
    profile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"VergeWiFiGuard","Profile","settings.json");
    link=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"Verge Wi-Fi Guard.lnk");
    Assert(!Directory.Exists(dir)&&!File.Exists(profile)&&Registry.GetValue(Arp,"InstallLocation",null)==null,"clean test environment");
+   if(args[2]=="portable"){
+    Launch(Path.Combine(root,"portable","VergeWiFiGuard.exe"),"");
+    Control(ControlType.Button,"Continue");Shot("welcome");Console.WriteLine("PORTABLE LAUNCH PASS");return 0;
+   }
    Install(false);
    Launch(link,"");
    Control(ControlType.Button,"Continue");Shot("welcome");

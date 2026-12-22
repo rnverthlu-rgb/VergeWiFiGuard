@@ -1,4 +1,4 @@
-param([ValidateSet('beta1','candidate','beta2')][string]$Build)
+param([ValidateSet('beta1','candidate','beta2')][string]$Build,[string]$Layout)
 $ErrorActionPreference='Stop'
 if($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:GITHUB_ACTIONS -ne 'true'){throw "Requires an isolated Windows job"}
 Set-Location (Split-Path $PSScriptRoot)
@@ -22,5 +22,5 @@ Expand-Archive "$dir/VergeWiFiGuard-Win64.zip" "$dir/portable"
 if((Get-FileHash "$dir/portable/VergeWiFiGuard.exe").Hash -ne (Get-FileHash "$dir/VergeWiFiGuard.exe").Hash){throw 'Unexpected portable executable'}
 . ./Build.ps1 -DefinitionsOnly
 Invoke-Compiler /target:exe /out:dist\DesktopSmoke.exe "/r:$fx\WPF\UIAutomationClient.dll" "/r:$fx\WPF\UIAutomationTypes.dll" tests\DesktopSmoke.cs
-& .\dist\DesktopSmoke.exe $Build $dir
+& .\dist\DesktopSmoke.exe $Build $dir $Layout
 if($LASTEXITCODE){throw "Desktop test failed: $Build"}
