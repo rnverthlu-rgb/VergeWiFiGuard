@@ -151,12 +151,12 @@ namespace Verge {
    foreach(string line in events)Add(Box(Caption(line),Surface,11));
   }
   void Import(bool wifi){
-   if(!Editable())return;
+   if(!Editable(!wifi))return;
    var d=new OpenFileDialog{Filter="Guard JSON|*.json"};if(d.ShowDialog(this)!=true)return;
    Restore(d.FileName,wifi);
   }
   void Restore(string file,bool wifi){
-   if(!Editable())return;
+   if(!Editable(!wifi))return;
    if(wifi&&broken)throw new InvalidDataException(T("请先恢复完整配置。","Restore a full profile first."));
    byte[] bytes=File.ReadAllBytes(file);Options read=wifi?Files.ImportNetworks(bytes):Files.Decode(bytes);
    if(!Yes(T("替换当前配置？请核对来源并重新确认保护。","Replace settings? Review the source before enabling protection.")))return;
@@ -193,7 +193,7 @@ namespace Verge {
    Section(T("本地数据与恢复","Data and recovery"));
    Add(Row(Btn(T("备份","Back up"),()=>Export(false)),Btn(T("导入","Import"),()=>Import(false)),
     Btn(T("上次备份","Previous"),()=>Restore(Files.Config+".bak",false)),Btn(T("紧急停用","Recovery"),Recover),
-    Btn(T("重置","Reset"),()=>{if(Editable()&&Yes(T("重置配置？","Reset settings?"))){Program.Startup(false);cfg=new Options();broken=false;Save();wizard=1;TrayMenu();Render();}})));
+    Btn(T("重置","Reset"),()=>{if(Editable(true)&&Yes(T("重置配置？","Reset settings?"))){Program.Startup(false);cfg=new Options();broken=false;Save();wizard=1;TrayMenu();Render();}})));
    Add(Gap(12));Add(Caption(T("恢复备份时自动重置为仅限制通信。紧急停用会解除本账户的阻断。","Imports reset to network-only. Emergency deactivation removes this account's blocks.")));
   }
   void About(){

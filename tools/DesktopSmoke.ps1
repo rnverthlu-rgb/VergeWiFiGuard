@@ -13,6 +13,7 @@ foreach($f in $files){
  }
 }
 if($Build -eq 'beta1' -and (Get-FileHash "$dir/SHA256SUMS.txt").Hash -ne '855DFC193CC3215843DCDB034CA37B1A789EA024565C867A5896932A6C663AD8'){throw 'Unexpected v1 manifest'}
+if($Build -eq 'beta2' -and (Get-FileHash "$dir/SHA256SUMS.txt").Hash -ne $env:EXPECTED_MANIFEST){throw 'Unexpected Beta 2 manifest'}
 foreach($f in $files[0..2]){
  $sum=(Get-FileHash "$dir/$f").Hash
  if((Get-Content "$dir/SHA256SUMS.txt") -notcontains "$sum  $f"){throw 'Checksum mismatch'}

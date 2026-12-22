@@ -19,6 +19,7 @@ namespace Verge {
   volatile bool disposed;
   bool sampling,repeat,stopping,exitAfterStop,recovering,failed;
   int revision,queued;
+  DateTime retryRadio;
   readonly Stopwatch sampleAge=new Stopwatch();
   int page,wizard;string search="",state="off",token;
   Process child;EventWaitHandle cancel;Forms.NotifyIcon tray;
@@ -113,6 +114,7 @@ namespace Verge {
    recent=DateTime.Now.ToString("HH:mm")+"   "+Word(key);Files.Log(cfg.Days,key+"   "+Word(key));
    DateTime when;if(!cfg.Alerts||sent.TryGetValue(key,out when)&&(DateTime.UtcNow-when).TotalSeconds<cfg.Interval)return;
    sent[key]=DateTime.UtcNow;
+   if(page==3&&wizard==0)Render();
    if(key!="checking"&&key!="pending")tray.ShowBalloonTip(5000,Title,Word(key),key=="error"||key=="orphan"?Forms.ToolTipIcon.Error:Forms.ToolTipIcon.Info);
   }
   void UpdateLabels(){
@@ -145,6 +147,7 @@ namespace Verge {
   void RefreshNetwork(){
    if(disposed||demo)return;
    if(sampling){repeat=true;return;}
+   if(radio==null&&DateTime.UtcNow<retryRadio){Tick();return;}
    sampling=true;sampleAge.Restart();
    int version=Volatile.Read(ref revision);
    Radio reader=radio;
@@ -158,7 +161,9 @@ namespace Verge {
     Dispatcher.BeginInvoke(new Action(delegate{
      if(disposed){if(reader!=null&&reader!=radio)reader.Dispose();return;}
      radio=reader;sampling=false;
+     if(radio!=null&&!radio.Listening){radio.Dispose();radio=null;}
      bool changed=version!=Volatile.Read(ref revision);
+     if(radio==null){retryRadio=DateTime.UtcNow.AddSeconds(30);result=new Sample(result.Error!=0?result.Error:-1);}
      if(!changed){sample=result;Tick();}
      if(repeat||changed){repeat=false;RefreshNetwork();}
     }));
@@ -204,17 +209,22 @@ namespace Verge {
    }
    tray.Text="Verge · "+Word(state);
   }
-  bool Editable(){
+  bool Editable(bool repair=false){
+   if(broken&&!repair){Info(T("配置损坏，请先在设置中恢复或重置。","Restore or reset the damaged profile in Settings first."));return false;}
    if(Active||recovering){Info(T("请先停用当前保护，修改后重新启用。","Pause protection before editing."));return false;}
    return true;
   }
   void Save(){if(broken)throw new InvalidDataException(T("请先恢复备份或重置。","Restore or reset first."));Files.Save(Files.Config,cfg);}
   void Toggle(){if(Active)Stop();else Start();}
   void Start(){
-   if(recovering||Active)return;
+   if(recovering||Active||!Editable())return;
    if(!cfg.Ready()){Info(T("请先完成引导，至少启用一个 Wi-Fi 和一个程序。","Complete setup with a network and an application."));return;}
    if(Broker.Leftovers()){Recover();return;}
    foreach(var a in cfg.Targets())if(!Options.DiskFile(a.Value)||Files.Digest(a.Value)!=a.Digest){Info(Word("changed")+"\n"+a.Value);return;}
+   if(radio==null||!radio.Listening){
+    Info(T("无法监听无线网络变化，未启用保护。请检查 Windows 无线网络服务和权限。","Protection not started. Check the Windows WLAN service and permissions."));
+    return;
+   }
    if(!Yes(Impact()))return;
    cfg.Resume=true;Save();token=Guid.NewGuid().ToString("N");
    cancel=new EventWaitHandle(false,EventResetMode.ManualReset,Broker.StopName(token));
@@ -234,7 +244,7 @@ namespace Verge {
    }
   }
   void Recover(){
-   if(!Editable())return;
+   if(!Editable(true))return;
    if(!Broker.Leftovers()){Info(T("未发现本账户的规则。","No rules for this account."));return;}
    if(!Yes(T("紧急停用会移除本账户的规则。请先确认网络安全。继续？","Emergency deactivation removes owned rules. Confirm your network is safe. Continue?")))return;
    var p=Broker.Launch("--recover");recovering=true;

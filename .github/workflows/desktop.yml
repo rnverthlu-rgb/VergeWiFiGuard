@@ -9,6 +9,10 @@ on:
         required: true
         type: choice
         options: [beta1, candidate, beta2]
+      manifest:
+        description: SHA256 of the tested Beta 2 checksums file
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
@@ -30,6 +34,7 @@ jobs:
       - name: Install through the real UI and launch from the shortcut
         shell: pwsh
         env:
+          EXPECTED_MANIFEST: ${{ inputs.manifest }}
           SOURCE: ${{ inputs.build || 'candidate' }}
         run: ./tools/DesktopSmoke.ps1 -Build $env:SOURCE -Layout ${{ matrix.layout }}
       - uses: actions/upload-artifact@v4

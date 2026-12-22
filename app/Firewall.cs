@@ -158,8 +158,6 @@ namespace Verge {
        int code;
        using(var ledger=Registry.LocalMachine.CreateSubKey(Key)){
         var fw=new WindowsFilter(ledger);fw.CheckEnvironment();
-        try{fw.Plan(cfg);fw.Write(true);if(!fw.Read(true))throw new InvalidOperationException("Verify failed");}
-        catch{fw.Clear();throw;}
         code=Monitor(cfg,fw,ledger,token,parent,stop,args[2]);
        }
        if(code==0)Registry.LocalMachine.DeleteSubKey(Key,false);
@@ -175,6 +173,10 @@ namespace Verge {
    using(var changed=new AutoResetEvent(false)){
     try{
      using(var radio=new Radio(delegate{Interlocked.Increment(ref revision);try{changed.Set();}catch(ObjectDisposedException){}})){
+      if(!radio.Listening)throw new InvalidOperationException("Wi-Fi events unavailable. No rules applied. / 无法监听无线网络变化，未启用规则。");
+      if(parent.HasExited||stop.WaitOne(0))return 2;
+      try{fw.Plan(cfg);fw.Write(true);if(!fw.Read(true))throw new InvalidOperationException("Verify failed");}
+      catch{fw.Clear();throw;}
       var handles=new WaitHandle[]{stop,changed};
       for(;;){
        if(stop.WaitOne(0)){fw.Clear();return 0;}

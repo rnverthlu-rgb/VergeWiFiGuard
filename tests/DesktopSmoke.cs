@@ -133,10 +133,14 @@ class DesktopSmoke {
   Until("file dialog",()=> (window=Top(current.Id,0))!=IntPtr.Zero&&window!=owner);
   AutomationElement field=null;
   Until("filename input",delegate{
-   field=All().FirstOrDefault(x=>x.Current.ControlType==ControlType.Edit&&(x.Current.Name.StartsWith("File name")||x.Current.AutomationId=="1148"||x.Current.AutomationId=="1001"));
+   var edits=All().Where(x=>x.Current.ControlType==ControlType.Edit).ToArray();
+   field=edits.FirstOrDefault(x=>x.Current.Name.StartsWith("File name"));
+   if(field==null)Console.WriteLine("Input ids: "+String.Join(", ",edits.Select(x=>x.Current.AutomationId+"="+x.Current.Name)));
    return field!=null;
   });
-  ((ValuePattern)field.GetCurrentPattern(ValuePattern.Pattern)).SetValue(path);
+  var value=(ValuePattern)field.GetCurrentPattern(ValuePattern.Pattern);
+  value.SetValue(path);Thread.Sleep(250);
+  Assert(value.Current.Value==path,"file name readback");
   var dialog=window;
   Invoke(save?"Save":"Open");
   Until("file dialog closed",()=>!IsWindowVisible(dialog));
@@ -149,7 +153,8 @@ class DesktopSmoke {
   Invoke("On");Invoke("Off");Invoke("Search");Shot("networks");
   string backup=Path.Combine(Path.GetDirectoryName(dir),"fixture-networks.json");
   PickFile("Export",backup,true);
-  Assert(File.Exists(backup)&&File.ReadAllText(backup).Contains("Fixture Hall 2"),"Wi-Fi export");
+  Until("file written",()=>File.Exists(backup));
+  Assert(File.ReadAllText(backup).Contains("Fixture Hall 2"),"Wi-Fi export");
   Invoke("Delete");Answer(current,6);
   Until("network removed",()=>!All().Any(x=>x.Current.Name=="Fixture Hall 2"));
   PickFile("Import",backup,false);Answer(current,6);
