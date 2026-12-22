@@ -1,0 +1,37 @@
+name: Desktop
+on:
+  push:
+    branches: [fix/beta2-startup, main]
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Release or current build
+        required: true
+        type: choice
+        options: [beta1, candidate, beta2]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    if: github.repository == 'rnverthlu-rgb/VergeWiFiGuard'
+    runs-on: windows-2022
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build locally when testing a candidate
+        if: inputs.build == 'candidate' || github.event_name == 'push'
+        run: ./Build.ps1
+      - name: Install through the real UI and launch from the shortcut
+        shell: pwsh
+        env:
+          SOURCE: ${{ inputs.build || 'beta1' }}
+        run: ./tools/DesktopSmoke.ps1 -Build $env:SOURCE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-window-captures
+          path: dist/desktop/*.png
+          if-no-files-found: warn
+          retention-days: 7
