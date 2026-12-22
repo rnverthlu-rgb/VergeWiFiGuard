@@ -128,14 +128,42 @@ class DesktopSmoke {
   Invoke("Save");window=owner;
   Until("list contains "+input,()=>All().Any(x=>x.Current.Name==input));
  }
+ static void PickFile(string button,string path,bool save){
+  var owner=window;Invoke(button);
+  Until("file dialog",()=> (window=Top(current.Id,0))!=IntPtr.Zero&&window!=owner);
+  AutomationElement field=null;
+  Until("filename input",delegate{
+   field=All().FirstOrDefault(x=>x.Current.ControlType==ControlType.Edit&&(x.Current.Name.StartsWith("File name")||x.Current.AutomationId=="1148"||x.Current.AutomationId=="1001"));
+   return field!=null;
+  });
+  ((ValuePattern)field.GetCurrentPattern(ValuePattern.Pattern)).SetValue(path);
+  var dialog=window;
+  Invoke(save?"Save":"Open");
+  Until("file dialog closed",()=>!IsWindowVisible(dialog));
+  window=owner;
+ }
  static void ExercisePages(){
   Invoke("Wi-Fi rules");Invoke("Select");
   Edit("＋ Add Wi-Fi","Fixture Hall");
   Edit("Edit","Fixture Hall 2");
   Invoke("On");Invoke("Off");Invoke("Search");Shot("networks");
+  string backup=Path.Combine(Path.GetDirectoryName(dir),"fixture-networks.json");
+  PickFile("Export",backup,true);
+  Assert(File.Exists(backup)&&File.ReadAllText(backup).Contains("Fixture Hall 2"),"Wi-Fi export");
   Invoke("Delete");Answer(current,6);
   Until("network removed",()=>!All().Any(x=>x.Current.Name=="Fixture Hall 2"));
+  PickFile("Import",backup,false);Answer(current,6);
+  Until("Wi-Fi import",()=>All().Any(x=>x.Current.Name=="Fixture Hall 2"));
   Invoke("Applications");Control(ControlType.Button,"＋ Add app");
+  string main=Path.Combine(Path.GetDirectoryName(dir),"Fixture Main.exe");
+  string core=Path.Combine(Path.GetDirectoryName(dir),"Fixture Core.exe");
+  File.Copy(setup,main);File.Copy(setup,core);
+  PickFile("＋ Add app",main,false);
+  PickFile("Link core",core,false);
+  Until("linked core",()=>File.ReadAllText(profile).Contains("Fixture Core.exe")&&All().Any(x=>x.Current.Name=="Fixture Core.exe"));
+  Shot("applications");
+  Invoke("Delete");Answer(current,6);
+  Until("linked removal",()=>!File.ReadAllText(profile).Contains("Fixture Core.exe")&&!File.ReadAllText(profile).Contains("Fixture Main.exe"));
   Invoke("Activity");Invoke("Filter");Invoke("About");Control(ControlType.Button,"Check releases");
   Invoke("Settings");Invoke("System");Invoke("Light");
   Invoke("English");Control(ControlType.Button,"简体中文");
