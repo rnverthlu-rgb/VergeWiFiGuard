@@ -2,14 +2,14 @@
 <h1 align="center">Verge Wi-Fi Guard</h1>
 <p align="center">让选定的 Windows 应用跟随你的 Wi-Fi 规则。</p>
 <p align="center">
-<a href="https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases"><img alt="2.0.0 beta 1" src="https://img.shields.io/badge/2.0.0-beta.1-175FC3"></a>
+<a href="https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases"><img alt="2.0.0 beta 2" src="https://img.shields.io/badge/2.0.0-beta.2-175FC3"></a>
 <img alt="Windows x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-1764CD">
 <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-098567"></a>
 <a href="https://github.com/rnverthlu-rgb/VergeWiFiGuard/actions/workflows/windows.yml"><img alt="Build" src="https://github.com/rnverthlu-rgb/VergeWiFiGuard/actions/workflows/windows.yml/badge.svg"></a>
 </p>
-<p align="center"><a href="https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases/download/v2.0.0-beta.1/VergeWiFiGuard-Setup-x64.exe"><strong>下载 Windows x64 安装程序</strong></a>　·　<a href="https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases">全部版本</a>　·　<a href="README_EN.md">English</a></p>
+<p align="center"><a href="https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases/download/v2.0.0-beta.2/VergeWiFiGuard-Setup-x64.exe"><strong>下载 Windows x64 安装程序</strong></a>　·　<a href="https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases">全部版本</a>　·　<a href="README_EN.md">English</a></p>
 
-[便携版 ZIP](https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases/download/v2.0.0-beta.1/VergeWiFiGuard-Win64.zip)  ·  [校验值](https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases/download/v2.0.0-beta.1/SHA256SUMS.txt)  ·  [查看构建和隔离测试](https://github.com/rnverthlu-rgb/VergeWiFiGuard/actions/runs/50966001908)
+[便携版 ZIP](https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases/download/v2.0.0-beta.2/VergeWiFiGuard-Win64.zip)  ·  [校验值](https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases/download/v2.0.0-beta.2/SHA256SUMS.txt)  ·  [查看构建和隔离测试](https://github.com/rnverthlu-rgb/VergeWiFiGuard/actions/runs/51001119878)  ·  [发行文件下载与安装复测](https://github.com/rnverthlu-rgb/VergeWiFiGuard/actions/runs/51001520391)
 
 > **未签名测试版。** Windows 可能阻止运行，请保持安全机制开启。启用前阅读[中文指南](docs/UserGuide.md)和[安全说明](SECURITY.md)。不适用于必须保证零流量的场合。
 
