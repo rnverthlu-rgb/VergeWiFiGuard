@@ -1,0 +1,47 @@
+// This executable is exclusively for an ephemeral GitHub-hosted runner.
+// No SSID access, no network probes, no target process launches.
+using System;
+using System.IO;
+using System.Linq;
+using Microsoft.Win32;
+using System.Reflection;
+using System.Security.Principal;
+using Verge;
+using Installer;
+
+class Hosted {
+ static void Need(bool ok){if(!ok)throw new InvalidOperationException("Integration assertion");}
+ [STAThread] public static void Main(){
+  Need(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true"&&Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT")=="github-hosted");
+  string path=Path.Combine(Environment.GetEnvironmentVariable("RUNNER_TEMP"),"VWG-"+Guid.NewGuid().ToString("N"));
+  string exe=Path.Combine(path,"VergeWiFiGuard.exe");
+  Need(!Directory.Exists(path));
+  try{Setup.Install(path,false,false,true);throw new Exception("Expected rollback");}
+  catch(IOException e){Need(e.Message=="Injected setup failure");}
+  Need(!Directory.Exists(path));Console.WriteLine("36 setup rollback PASS");
+  Setup.Install(path,false,false,false);
+  Need(Files.Digest(exe)==Files.Digest(@"dist\VergeWiFiGuard.exe"));
+  Setup.Install(path,false,false,false);
+  try{Setup.Install(path,false,false,true);throw new Exception("Expected rollback");}
+  catch(IOException e){Need(e.Message=="Injected setup failure");}
+  Need(Files.Digest(exe)==Files.Digest(@"dist\VergeWiFiGuard.exe"));
+  Console.WriteLine("38 in-place replacement and rollback PASS");
+  string key=@"SOFTWARE\VWG-ci-"+Guid.NewGuid().ToString("N");
+  using(var ledger=Registry.CurrentUser.CreateSubKey(key)){
+   var f=new WindowsFilter(ledger);
+   var config=new Options();config.Apps.Add(new Item(exe){Digest=Files.Digest(exe)});
+   f.Plan(config);
+   try{
+    f.Write(true);
+    Need(ledger.GetValueNames().Length==1);
+    f.Write(false);f.Write(true);
+    try{Need(f.Read(true));Console.WriteLine("23/24 firewall rule roundtrip PASS");}
+    catch(InvalidOperationException ex){if(!ex.Message.Contains("Firewall profile"))throw;Console.WriteLine("SKIP policy effectiveness: profile inactive or managed");}
+   }finally{f.Clear();}
+   Need(ledger.GetValueNames().Length==0);
+   Console.WriteLine("26 real rule cleanup PASS");
+  }
+  Registry.CurrentUser.DeleteSubKey(key);
+  Setup.Remove(true);Need(!Directory.Exists(path));Console.WriteLine("37 remove PASS");
+ }
+}

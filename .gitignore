@@ -5,3 +5,11 @@ SHA256.txt
 *.zip
 *.bak
 dist/
+*.pdb
+*.user
+*.tmp
+.vs/
+bin/
+obj/
+settings.json
+events.log
