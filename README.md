@@ -1,32 +1,43 @@
-# Verge Wi-Fi Guard
+<p align="center"><img src="assets/Guard.png" width="90" alt="Verge Wi-Fi Guard"></p>
+<h1 align="center">Verge Wi-Fi Guard</h1>
+<p align="center">让选定的 Windows 应用跟随你的 Wi-Fi 规则。</p>
+<p align="center">
+<a href="https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases"><img alt="2.0.0 beta 1" src="https://img.shields.io/badge/2.0.0-beta.1-175FC3"></a>
+<img alt="Windows x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-1764CD">
+<a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-098567"></a>
+<a href="https://github.com/rnverthlu-rgb/VergeWiFiGuard/actions/workflows/windows.yml"><img alt="Build" src="https://github.com/rnverthlu-rgb/VergeWiFiGuard/actions/workflows/windows.yml/badge.svg"></a>
+</p>
+<p align="center"><a href="https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases"><strong>查看 Windows 发行文件</strong></a>　·　<a href="https://github.com/rnverthlu-rgb/VergeWiFiGuard/releases">全部版本</a>　·　<a href="README_EN.md">English</a></p>
 
-Windows x64 上的 Clash Verge 防误开工具。用户自行指定 Wi-Fi 名称，项目没有预置网络。支持中文和多个名称，无需提供 Wi-Fi 密码、订阅或节点信息。
+> **未签名测试版。** Windows 可能阻止运行，请保持安全机制开启。启用前阅读[中文指南](docs/UserGuide.md)和[安全说明](SECURITY.md)。不适用于必须保证零流量的场合。
 
-**试用版** · 已做离线策略测试和 Windows 交叉编译，尚未通过 Windows 实机集成测试。程序未签名。
+![正在运行的中文 WPF 概览，使用虚构数据](docs/screens/overview.png)
 
-| 模式 | 名单中的 Wi-Fi | 名单外的 Wi-Fi |
-| --- | --- | --- |
-| 1 · 限制名单 | 关闭 Clash 并提醒 | 允许 |
-| 2 · 允许名单 | 允许 | 关闭 Clash 并提醒 |
+## 三步开始
 
-多块网卡同时连接时，任一 Wi-Fi 受限就触发保护。断网、仅用网线、读取失败、配置损坏或刚启动尚未稳定识别其他允许网络满 3 秒，也会限制。名称按 UTF-8 精确匹配，区分大小写。相同名称的不同热点无法区分。
+1. 在 Windows 10 / 11 x64 上安装，或解压便携包。需要 .NET Framework 4.8。旧版用户先备份并卸载旧版。安装不会开启防火墙规则。
+2. 添加 Wi-Fi 名称，选择主程序 EXE，并按需关联后台核心。可按路径添加 Clash Verge、Verge Rev、Clash for Windows、Mihomo、v2rayN 等，尚未逐个完成兼容性验证。
+3. 复核名单，再确认管理员权限和规则范围。普通界面不长期持有管理员权限。请用同一管理员账户完成提权。规则对整台电脑上这些路径生效。
 
-## 开始使用
+| 模式 | 名单内 | 名单外 | 断开或未知 |
+|---|---|---|---|
+| 黑名单 | 限制 | 允许 | 限制 |
+| 严格白名单 | 允许 | 限制 | 限制 |
 
-1. 使用源码时，先在 Windows x64 安装 Go 1.26.6 或更高版本，在项目目录运行 `.\Build.ps1`。使用完整二进制压缩包时直接解压即可。
-2. 退出 Clash，关闭其自启动。请勿同时运行其他版本的本工具。保持在允许的 Wi-Fi 下，运行 `CheckWiFi.cmd` 检查读取能力。若无法读取，请先检查 WLAN 服务和系统位置权限。此步骤不评估名单。
-3. 用当前登录的管理员账户右键以管理员身份运行 `Install.cmd`，选择已安装的 Clash Verge 主程序，核对核心路径后输入 YES。选择 1 或 2，逐行输入 Wi-Fi 名称，最后空行结束并输入 YES。安装器找不到支持的核心会停止。
-4. 十秒后运行 `Status.cmd` 核对任务状态、防火墙和日志。在允许网络下应显示「限制=false」且对应阻止规则禁用。不要为了测试而连接有使用限制的网络。
-5. 管理员运行 `Configure.cmd` 可替换整个名单和模式，保存后自动生效。管理员运行 `Uninstall.cmd` 可移除任务、规则、安装目录内的程序、配置和日志。Clash 更换安装路径后应重新安装本工具。
+名称区分大小写，每张已连接的 Wi-Fi 网卡都要满足条件。默认只限制通信，也可选择请求正常退出或必要时强制结束。支持本地配置备份、活动记录、托盘通知、中文和英文、浅色与深色主题。
 
-## 原理与局限
+![深色 Wi-Fi 规则页面，使用虚构数据](docs/screens/networks.png)
 
-- 当前用户登录后由计划任务以高权限启动，约每 400 ms 用 Windows WLAN API 读取当前连接。程序不切换网络、不主动启动 Clash、不上传数据。
-- 受限时按进程文件名检查并尝试结束 Clash Verge 和相关核心，再弹窗报告结果。同类提醒间隔 30 秒。匹配的进程名见 [policy.go](src/policy.go)，其他目录或账户下的同名进程也可能被关闭。服务重启核心后会再次检查。
-- 针对安装时确认的路径异步切换 Windows 防火墙出站阻止规则。切换、启动和休眠恢复时可能有时间差。任务异常停止可能留下规则。**不能保证零流量或零记录**，也不覆盖其他 VPN、独立核心或改名程序。不会修改系统代理，强制退出后请留意失效的本地代理。
-- 配置明文存放在 `%ProgramFiles%\VergeWiFiGuard\networks.json`，同机用户可能可读。请勿分享本地配置。日志不记录网络名称。安装脚本的执行策略参数仅作用于当前 PowerShell 进程。校验文件仅检查文件一致性，使用前请核实来源。
-- 独立项目，与 Clash Verge 官方无隶属关系。
+## 常见问题
 
-## 离线开发
+**如何判断已限制？** 原生 WLAN 事件与周期核对驱动独立的 Windows 防火墙组件。界面报告规则回读结果，未验证实际数据包。切网、已建立连接、休眠和组件故障都可能造成空窗。代理被阻断也可能影响依赖它的其他应用。
 
-在 src 目录执行 `go test -v ./...`。测试使用虚构网络名和模拟时间，不连接 Wi-Fi，也不操作实际进程或防火墙。项目只用 Go 标准库。
+**无法读取 Wi-Fi？** 检查 Windows 位置权限和无线连接。仅使用网线会保持限制。软件不会修改系统代理或 DNS。
+
+**如何解除和卸载？** 从托盘停用并退出。异常残留时在确认网络安全后使用“设置 → 紧急停用”。恢复可能使目标立即联网。安装版可从 Windows 设置卸载。便携版管理防火墙同样需要提权。详见[使用与恢复说明](docs/UserGuide.md)及[隐私说明](PRIVACY.md)。
+
+## 本地开发
+
+在装有 .NET Framework 4.8 编译器与 PowerShell 7 的 Windows 上运行 `./Build.ps1 -Test`，然后运行 `./tools/Verify.ps1`。截图来自实际 WPF 控件和离线虚构数据。此项目独立开发，与任何代理软件官方无隶属关系。
+
+[变更记录](CHANGELOG.md) · [参与贡献](CONTRIBUTING.md) · [MIT 许可证](LICENSE)

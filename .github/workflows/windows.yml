@@ -1,0 +1,36 @@
+name: Windows
+on:
+  push:
+    branches: [main, 'develop/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build, exercise policy and render the WPF views
+        shell: pwsh
+        run: ./Build.ps1 -Test
+      - name: Verify archive and embedded application
+        shell: pwsh
+        run: ./tools/Verify.ps1
+      - name: Isolated registry, installer rollback and rule lifecycle
+        if: github.event_name == 'push' && github.repository == 'rnverthlu-rgb/VergeWiFiGuard'
+        shell: pwsh
+        run: |
+          . ./Build.ps1 -DefinitionsOnly
+          Invoke-Compiler /target:exe /define:HOSTED /main:Hosted /out:dist\RunnerCheck.exe '/resource:dist\VergeWiFiGuard.exe,App.bin' app\*.cs setup\*.cs tests\Hosted.cs
+          ./dist/RunnerCheck.exe
+          if ($LASTEXITCODE) { throw 'Hosted integration failed' }
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: test-evidence
+          path: dist/screens/*.png
+          retention-days: 7
