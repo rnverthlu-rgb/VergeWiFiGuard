@@ -43,7 +43,8 @@ namespace Verge {
     actions.Children.Add(Btn(T("保存，暂不启用","Save without enabling"),()=>Finish(false)));
     actions.Children.Add(Btn(T("确认并启用","Confirm and enable"),()=>Finish(true),true));
    }else actions.Children.Add(Btn(T("继续","Continue"),()=>{wizard++;Render();},true));
-   actions.Children.Add(Btn(T("稍后设置","Set up later"),()=>Finish(false)));
+   if(wizard<4)actions.Children.Add(Btn(T("稍后设置","Set up later"),()=>Finish(false)));
+   actions.Children.Add(Btn(T("退出助手","Exit Guard"),ExitGuard));
    Add(actions);
   }
   void Finish(bool start){cfg.Completed=true;Save();wizard=0;Navigate(0);if(start)Start();}
@@ -76,7 +77,9 @@ namespace Verge {
    return Row(Btn(T("＋ 手动添加","＋ Add Wi-Fi"),()=>EditNetwork(null,null),true),Btn(T("添加当前 Wi-Fi","Add connected"),()=>{
     if(!Editable())return;
     if(sample.Error!=0||sample.Names.Length==0){Info(T("未能读取 Wi-Fi。请检查连接与位置权限。","No readable Wi-Fi. Check connection and location access."));return;}
-    foreach(string n in sample.Names.Distinct())if(!cfg.Wifi.Any(i=>i.Value==n))EditNetwork(null,n);
+    var missing=sample.Names.Distinct().Where(n=>!cfg.Wifi.Any(i=>i.Value==n)).ToArray();
+    if(missing.Length==0)Info(T("当前 Wi-Fi 已在名单中。","Connected Wi-Fi already listed."));
+    foreach(string n in missing)EditNetwork(null,n);
    }));
   }
   void Networks(){
@@ -148,17 +151,20 @@ namespace Verge {
    foreach(string line in events)Add(Box(Caption(line),Surface,11));
   }
   void Import(bool wifi){
-   if(!Editable())return;
+   if(!Editable(!wifi))return;
    var d=new OpenFileDialog{Filter="Guard JSON|*.json"};if(d.ShowDialog(this)!=true)return;
    Restore(d.FileName,wifi);
   }
   void Restore(string file,bool wifi){
-   if(!Editable())return;
+   if(!Editable(!wifi))return;
+   if(wifi&&broken)throw new InvalidDataException(T("请先恢复完整配置。","Restore a full profile first."));
    byte[] bytes=File.ReadAllBytes(file);Options read=wifi?Files.ImportNetworks(bytes):Files.Decode(bytes);
    if(!Yes(T("替换当前配置？请核对来源并重新确认保护。","Replace settings? Review the source before enabling protection.")))return;
    if(wifi){cfg.ReplaceNetworks(read);}
    else{cfg=read;cfg.Resume=false;cfg.CloseMode=0;broken=false;}
-   Save();TrayMenu();Render();
+   if(wifi)Save();
+   else Files.Save(Files.Config,cfg,String.Equals(file,Files.Config+".bak",StringComparison.OrdinalIgnoreCase));
+   TrayMenu();Render();
   }
   void Export(bool wifi){
    var d=new SaveFileDialog{Filter="Guard JSON|*.json",FileName=wifi?"wifi-rules.json":"guard-backup.json"};
@@ -172,7 +178,7 @@ namespace Verge {
   }
   string On(bool flag){return flag?T("开启","On"):T("关闭","Off");}
   void Settings(){
-   Add(Caption(T("点击右侧切换。保护运行期间请先停用再编辑。","Click values to cycle. Pause before editing.")));Gap(4);
+   Add(Caption(T("点击右侧切换。保护运行期间请先停用再编辑。","Click values to cycle. Pause before editing.")));Add(Gap(4));
    Section(T("保护与启动","Protection and startup"));
    Add(Box(Line(Caption(Mode()),Btn(T("更改规则","Change rules"),()=>Navigate(1))),Surface,12));
    Option(T("受限时处理方式","Restricted apps"),CloseText(),()=>cfg.CloseMode=(cfg.CloseMode+1)%3);
@@ -187,11 +193,11 @@ namespace Verge {
    Section(T("本地数据与恢复","Data and recovery"));
    Add(Row(Btn(T("备份","Back up"),()=>Export(false)),Btn(T("导入","Import"),()=>Import(false)),
     Btn(T("上次备份","Previous"),()=>Restore(Files.Config+".bak",false)),Btn(T("紧急停用","Recovery"),Recover),
-    Btn(T("重置","Reset"),()=>{if(Editable()&&Yes(T("重置配置？","Reset settings?"))){Program.Startup(false);cfg=new Options();broken=false;Save();wizard=1;TrayMenu();Render();}})));
+    Btn(T("重置","Reset"),()=>{if(Editable(true)&&Yes(T("重置配置？","Reset settings?"))){Program.Startup(false);cfg=new Options();broken=false;Save();wizard=1;TrayMenu();Render();}})));
    Add(Gap(12));Add(Caption(T("恢复备份时自动重置为仅限制通信。紧急停用会解除本账户的阻断。","Imports reset to network-only. Emergency deactivation removes this account's blocks.")));
   }
   void About(){
-   Add(Box(Col(Row(Logo(64),Gap(20),Col(L("Verge Wi-Fi Guard",23,TextInk,true),Caption("2.0.0-beta.1    ·    MIT    ·    Windows x64"))),Gap(24),
+   Add(Box(Col(Row(Logo(64),Gap(20),Col(L("Verge Wi-Fi Guard",23,TextInk,true),Caption("2.0.0-beta.2    ·    MIT    ·    Windows x64"))),Gap(24),
     Caption(T("本机处理，不上传配置。仅在你主动打开项目或发行页时启动浏览器。此构建未签名。","Local processing only. Links open in your browser on demand. This build is unsigned.")),Gap(18),
     Row(Btn("GitHub",()=>Process.Start(Program.Site)),Btn(T("查看发行与更新","Check releases"),()=>Process.Start(Program.Site+"/releases")),Btn("LICENSE",()=>Process.Start(Program.Site+"/blob/main/LICENSE")))),Surface,25));
   }

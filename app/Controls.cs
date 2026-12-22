@@ -79,7 +79,7 @@ namespace Verge {
    new[]{"概览","Wi-Fi 规则","应用管理","保护记录","设置","关于"};}
   StackPanel pageBody;
   void Render(){
-   Theme();
+   badges.Clear();statusLabel=null;Theme();
    var host=new DockPanel{Background=PanelBg};
    if(wizard==0){
     var menu=new StackPanel{Margin=new Thickness(15,26,15,0)};
@@ -87,12 +87,13 @@ namespace Verge {
     menu.Children.Add(Gap(35));
     for(int i=0;i<6;i++){
      int id=i;var b=Btn("",()=>Navigate(id));
+     System.Windows.Automation.AutomationProperties.SetName(b,Pages()[i]);
      b.Background=i==page?Tint:Brushes.Transparent;b.HorizontalContentAlignment=HorizontalAlignment.Left;
      b.Margin=new Thickness(0,2,0,2);b.Padding=new Thickness(13,11,10,11);
      b.Content=Row(Glyph(symbols[i],i==page?Primary:Hint),L(Pages()[i],14,i==page?Primary:TextInk,i==page));menu.Children.Add(b);
     }
     var nav=new DockPanel();
-    var badge=Col(Caption("2.0.0  ·  BETA 1"),Gap(4),Caption(T("仅在本机运行","Local only")));
+    var badge=Col(Caption("2.0.0  ·  BETA 2"),Gap(10),Btn(T("退出助手","Exit Guard"),ExitGuard));
     badge.Margin=new Thickness(28,0,8,24);DockPanel.SetDock(badge,Dock.Bottom);nav.Children.Add(badge);nav.Children.Add(menu);
     var bar=new Border{Width=195,Child=nav,Background=Side,BorderBrush=Edge,BorderThickness=new Thickness(0,0,1,0)};
     DockPanel.SetDock(bar,Dock.Left);host.Children.Add(bar);
@@ -105,9 +106,16 @@ namespace Verge {
     switch(page){case 0:Dashboard();break;case 1:Networks();break;case 2:Apps();break;case 3:History();break;case 4:Settings();break;case 5:About();break;}
    }
    host.Children.Add(new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=pageBody});
-   Content=host;
+   Content=host;FitContent();
    if(!demo&&SystemParameters.ClientAreaAnimation)pageBody.BeginAnimation(OpacityProperty,new DoubleAnimation(.65,1,TimeSpan.FromMilliseconds(145)));
    UpdateLabels();
+  }
+  void FitContent(){
+   var host=Content as FrameworkElement;
+   if(host==null||ActualWidth<=0||ActualHeight<=0)return;
+   double scale=Math.Min(1,Math.Min((ActualWidth-18)/948,(ActualHeight-42)/592));
+   scale=Math.Max(.45,scale);
+   host.LayoutTransform=scale<1?new ScaleTransform(scale,scale):Transform.Identity;
   }
   void Add(UIElement e){pageBody.Children.Add(e);}
   void Section(string s){var label=L(s,16,TextInk,true);label.Margin=new Thickness(0,12,0,11);Add(label);}

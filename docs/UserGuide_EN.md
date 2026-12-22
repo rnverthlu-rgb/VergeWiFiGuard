@@ -1,6 +1,14 @@
-# Verge Wi-Fi Guard 2.0.0-beta.1
+# Verge Wi-Fi Guard 2.0.0-beta.2
 
 Unsigned beta for Windows 10/11 x64 with .NET Framework 4.8. If Windows blocks the application, keep its security controls in place. Save work and have a separate connection available before enabling restrictions.
+
+## Opening and recovery
+
+Install to an empty local folder. If your desktop is managed, you can skip the shortcut and use the installed EXE. Relaunching restores the existing window. Use Exit Guard to quit. To recover damaged settings, use Settings → Previous. If there is no backup, preserve the original files before considering Reset. Local startup diagnostics use the error type and code in `%LOCALAPPDATA%\VergeWiFiGuard\Profile\events.log`. Windows can block the file before any log is written.
+
+About → Check releases opens GitHub in your browser. Updates are manual. Compare `Get-FileHash` output against SHA256SUMS.txt for the same release. A checksum alone cannot establish publisher identity. Activation requires WLAN notifications. Starting the UI at sign-in does not by itself activate protection.
+
+## Configuration
 
 1. Run the per-user installer or unzip and start VergeWiFiGuard.exe. Both editions use local settings. Exit v2 from the tray before updating. Back up and uninstall the original v1 separately. Use Wi-Fi rules → Import to read a saved v1 networks.json. Review the list and select applications again. The installer leaves legacy firewall policy alone.
 2. Choose a blocklist to restrict listed Wi-Fi names, or an allowlist to permit only listed connections. All connected Wi-Fi interfaces must pass. Unknown, transitioning, disconnected and Ethernet-only states request blocking in either mode. Other interfaces do not authorize Wi-Fi. The app cannot guarantee which interface carries traffic.
