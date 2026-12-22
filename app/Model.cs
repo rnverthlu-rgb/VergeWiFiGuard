@@ -113,12 +113,12 @@ namespace Verge {
    if(data.mode!="allow"&&data.mode!="block"||!v.Valid())throw new InvalidDataException("Invalid v1 profile");
    return v;
   }
-  public static void Save(string p,Options v){
+  public static void Save(string p,Options v,bool preserveBackup=false){
    if(!v.Valid())throw new InvalidDataException();
    Directory.CreateDirectory(Path.GetDirectoryName(p));
    string tmp=p+"."+Guid.NewGuid().ToString("N");
    File.WriteAllBytes(tmp,Encode(v));
-   try{if(File.Exists(p))File.Replace(tmp,p,p+".bak");else File.Move(tmp,p);}
+   try{if(File.Exists(p))File.Replace(tmp,p,preserveBackup?null:p+".bak");else File.Move(tmp,p);}
    finally{if(File.Exists(tmp))File.Delete(tmp);}
   }
   public static void Log(int days,string value){

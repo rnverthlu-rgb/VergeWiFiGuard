@@ -114,7 +114,7 @@ class DesktopSmoke {
  static void RestoreSecondLaunch(){
   PostMessage(window,16,IntPtr.Zero,IntPtr.Zero);
   Until("hidden to tray",()=>!IsWindowVisible(window)&&!current.HasExited);
-  using(var second=Process.Start(app)){
+  using(var second=Process.Start(current.MainModule.FileName)){
    Assert(second.WaitForExit(7000)&&second.ExitCode==0,"second launch forwarded");
   }
   Until("original window restored",()=>IsWindowVisible(window)&&!current.HasExited);
@@ -153,6 +153,7 @@ class DesktopSmoke {
   Invoke("OK");window=Top(current.Id,0);
   Invoke("Settings");Invoke("Previous");Answer(current,6);
   Until("restored settings",()=>File.ReadAllText(profile).Contains("\"Schema\":2"));
+  Assert(File.ReadAllText(profile+".bak").Contains("\"Schema\":2"),"recoverable backup retained");
   Invoke("Exit Guard");
   Assert(current.WaitForExit(10000)&&current.ExitCode==0,"exit via sidebar");
  }
@@ -212,7 +213,12 @@ class DesktopSmoke {
    Shot("after-upgrade");Close();
    if(args[0]!="beta1")CorruptAndRecover();
    Launch(Path.Combine(root,"portable","VergeWiFiGuard.exe"),"");
-   Control(ControlType.Button,"Enable protection");Close();
+   Control(ControlType.Button,"Enable protection");
+   if(args[0]!="beta1"){
+    Assert(File.ReadAllText(profile).Contains("\"Tray\":true"),"backup restored tray preference");
+    RestoreSecondLaunch();Invoke("Exit Guard");
+    Assert(current.WaitForExit(10000)&&current.ExitCode==0,"portable normal exit");
+   }else Close();
    Uninstall();Console.WriteLine("END-TO-END PASS "+phase);return 0;
   }catch(Exception e){
    Console.WriteLine(e);

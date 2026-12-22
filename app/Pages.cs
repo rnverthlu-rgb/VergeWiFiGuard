@@ -43,7 +43,8 @@ namespace Verge {
     actions.Children.Add(Btn(T("保存，暂不启用","Save without enabling"),()=>Finish(false)));
     actions.Children.Add(Btn(T("确认并启用","Confirm and enable"),()=>Finish(true),true));
    }else actions.Children.Add(Btn(T("继续","Continue"),()=>{wizard++;Render();},true));
-   actions.Children.Add(Btn(T("稍后设置","Set up later"),()=>Finish(false)));
+   if(wizard<4)actions.Children.Add(Btn(T("稍后设置","Set up later"),()=>Finish(false)));
+   actions.Children.Add(Btn(T("退出助手","Exit Guard"),ExitGuard));
    Add(actions);
   }
   void Finish(bool start){cfg.Completed=true;Save();wizard=0;Navigate(0);if(start)Start();}
@@ -76,7 +77,9 @@ namespace Verge {
    return Row(Btn(T("＋ 手动添加","＋ Add Wi-Fi"),()=>EditNetwork(null,null),true),Btn(T("添加当前 Wi-Fi","Add connected"),()=>{
     if(!Editable())return;
     if(sample.Error!=0||sample.Names.Length==0){Info(T("未能读取 Wi-Fi。请检查连接与位置权限。","No readable Wi-Fi. Check connection and location access."));return;}
-    foreach(string n in sample.Names.Distinct())if(!cfg.Wifi.Any(i=>i.Value==n))EditNetwork(null,n);
+    var missing=sample.Names.Distinct().Where(n=>!cfg.Wifi.Any(i=>i.Value==n)).ToArray();
+    if(missing.Length==0)Info(T("当前 Wi-Fi 已在名单中。","Connected Wi-Fi already listed."));
+    foreach(string n in missing)EditNetwork(null,n);
    }));
   }
   void Networks(){
@@ -154,11 +157,14 @@ namespace Verge {
   }
   void Restore(string file,bool wifi){
    if(!Editable())return;
+   if(wifi&&broken)throw new InvalidDataException(T("请先恢复完整配置。","Restore a full profile first."));
    byte[] bytes=File.ReadAllBytes(file);Options read=wifi?Files.ImportNetworks(bytes):Files.Decode(bytes);
    if(!Yes(T("替换当前配置？请核对来源并重新确认保护。","Replace settings? Review the source before enabling protection.")))return;
    if(wifi){cfg.ReplaceNetworks(read);}
    else{cfg=read;cfg.Resume=false;cfg.CloseMode=0;broken=false;}
-   Save();TrayMenu();Render();
+   if(wifi)Save();
+   else Files.Save(Files.Config,cfg,String.Equals(file,Files.Config+".bak",StringComparison.OrdinalIgnoreCase));
+   TrayMenu();Render();
   }
   void Export(bool wifi){
    var d=new SaveFileDialog{Filter="Guard JSON|*.json",FileName=wifi?"wifi-rules.json":"guard-backup.json"};
@@ -172,7 +178,7 @@ namespace Verge {
   }
   string On(bool flag){return flag?T("开启","On"):T("关闭","Off");}
   void Settings(){
-   Add(Caption(T("点击右侧切换。保护运行期间请先停用再编辑。","Click values to cycle. Pause before editing.")));Gap(4);
+   Add(Caption(T("点击右侧切换。保护运行期间请先停用再编辑。","Click values to cycle. Pause before editing.")));Add(Gap(4));
    Section(T("保护与启动","Protection and startup"));
    Add(Box(Line(Caption(Mode()),Btn(T("更改规则","Change rules"),()=>Navigate(1))),Surface,12));
    Option(T("受限时处理方式","Restricted apps"),CloseText(),()=>cfg.CloseMode=(cfg.CloseMode+1)%3);

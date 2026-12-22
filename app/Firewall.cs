@@ -28,6 +28,11 @@ namespace Verge {
     return grant;
    }catch{try{backend.Write(true);}catch{}throw;}
   }
+  public static bool ExactTargets(string[] planned,string[] actual){
+   var cmp=StringComparer.OrdinalIgnoreCase;
+   return planned!=null&&planned.Length>0&&planned.Length==actual.Length&&
+    planned.Distinct(cmp).Count()==planned.Length&&planned.OrderBy(x=>x,cmp).SequenceEqual(actual.OrderBy(x=>x,cmp),cmp);
+  }
   public static bool Own(string id,string tag,string path,string name,string description,string app){
    return id==name&&tag==description&&String.Equals(path,app,StringComparison.OrdinalIgnoreCase);
   }
@@ -38,7 +43,9 @@ namespace Verge {
   readonly RegistryKey ledger;
   readonly dynamic policy;
   public const string Prefix="Verge Wi-Fi Guard 2 / ";
-  public WindowsFilter(RegistryKey key){
+  string[] expected;
+  public WindowsFilter(RegistryKey key,Options cfg=null){
+   if(cfg!=null)expected=cfg.Targets().Select(a=>a.Value).ToArray();
    ledger=key;policy=Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FwPolicy2"));
   }
   public void CheckEnvironment(){
@@ -62,6 +69,7 @@ namespace Verge {
   }
   public void Plan(Options c){
    if(Keys().Length!=0)throw new InvalidOperationException("Recover the previous session first");
+   expected=c.Targets().Select(a=>a.Value).ToArray();
    foreach(Item t in c.Targets()){
     if(!Options.DiskFile(t.Value)||Files.Digest(t.Value)!=t.Digest)throw new InvalidDataException("Target changed");
     string key="Rule-"+Guid.NewGuid().ToString("N");
@@ -71,7 +79,7 @@ namespace Verge {
   }
   public void Write(bool block){
    string[] keys=Keys();
-   if(keys.Length==0)throw new InvalidOperationException("Empty policy");
+   if(keys.Length==0||(!block&&!Complete(keys)))throw new InvalidOperationException("Incomplete policy");
    Exception failure=null;
    foreach(var k in keys)try{
     dynamic r=Find(k);
@@ -85,8 +93,9 @@ namespace Verge {
    }catch(Exception ex){failure=ex;}
    if(failure!=null)throw failure;
   }
+  bool Complete(string[] keys){return Enforcement.ExactTargets(expected,keys.Select(PathOf).ToArray());}
   public bool Read(bool block){
-   CheckEnvironment();var keys=Keys();if(keys.Length==0)return false;
+   CheckEnvironment();var keys=Keys();if(!Complete(keys))return false;
    foreach(string key in keys){dynamic r=Find(key);if(r==null||(bool)r.Enabled!=block)return false;}
    return true;
   }
@@ -161,10 +170,11 @@ namespace Verge {
    }catch(Exception ex){MessageBox.Show("Protection / recovery failed · 保护或恢复失败\n"+ex.Message+"\nCheck Recovery / 请检查恢复工具","Verge Wi-Fi Guard");return 1;}
   }
   static int Monitor(Options cfg,WindowsFilter fw,RegistryKey ledger,string id,Process parent,EventWaitHandle stop,string hash){
-   var stable=new Stability();var clock=Stopwatch.StartNew();int revision=0;
+   var stable=new Stability();var clock=Stopwatch.StartNew();int revision=0,lastRevision=0;
+   var fingerprints=cfg.Targets().ToDictionary(a=>a.Value,a=>File.GetLastWriteTimeUtc(a.Value));
    using(var changed=new AutoResetEvent(false)){
     try{
-     using(var radio=new Radio(delegate{Interlocked.Increment(ref revision);changed.Set();})){
+     using(var radio=new Radio(delegate{Interlocked.Increment(ref revision);try{changed.Set();}catch(ObjectDisposedException){}})){
       var handles=new WaitHandle[]{stop,changed};
       for(;;){
        if(stop.WaitOne(0)){fw.Clear();return 0;}
@@ -172,21 +182,27 @@ namespace Verge {
        int version=Volatile.Read(ref revision);
        string result="error";
        try{
-        if(!radio.Listening||Files.Digest(Files.Config)!=hash||cfg.Targets().Any(a=>!Options.DiskFile(a.Value)))throw new InvalidOperationException("Profile or event stream unavailable");
+        if(version!=lastRevision){stable.Reset();lastRevision=version;}
+        if(!radio.Listening||Files.Digest(Files.Config)!=hash||cfg.Targets().Any(a=>!Options.DiskFile(a.Value)||
+          File.GetLastWriteTimeUtc(a.Value)!=fingerprints[a.Value]))throw new InvalidOperationException("Profile, target or event stream unavailable");
         var sample=radio.Read();
         bool allowed=stable.CanOpen(cfg,sample,clock.ElapsedMilliseconds);
         bool granted=Enforcement.Change(fw,allowed,delegate{
          var fresh=radio.Read();
-         return version==Volatile.Read(ref revision)&&cfg.Match(fresh)==Verdict.Pass&&sample.Key==fresh.Key&&!parent.HasExited;
+         return !stop.WaitOne(0)&&version==Volatile.Read(ref revision)&&cfg.Match(fresh)==Verdict.Pass&&sample.Key==fresh.Key&&!parent.HasExited;
         });
-        result=granted?"open":sample.Error!=0?"unknown":cfg.Match(sample)==Verdict.Deny?"restricted":cfg.Match(sample)==Verdict.Unclear?"unknown":"checking";
+        if(version!=Volatile.Read(ref revision)){
+         stable.Reset();fw.Write(true);
+         if(!fw.Read(true))throw new InvalidOperationException("Transition verification failed");
+         result="pending";
+        }else result=granted?"open":sample.Error!=0?"unknown":cfg.Match(sample)==Verdict.Deny?"restricted":cfg.Match(sample)==Verdict.Unclear?"unknown":"checking";
        }catch{stable.Reset();try{fw.Write(true);}catch{}}
        ledger.SetValue("Report",id+"|"+DateTime.UtcNow.Ticks+"|"+result);
        int sig=WaitHandle.WaitAny(handles,result=="checking"?1000:3000);
        if(sig==1){
         stable.Reset();
         ledger.SetValue("Report",id+"|"+DateTime.UtcNow.Ticks+"|pending");
-        try{fw.Write(true);}catch{}
+        try{fw.Write(true);}catch{ledger.SetValue("Report",id+"|"+DateTime.UtcNow.Ticks+"|error");}
        }
       }
      }

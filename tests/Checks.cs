@@ -76,6 +76,20 @@ namespace Verge {
    Test("other session",()=>!Applications.Identity("x","x",false,false));
    Test("unknown never kills",()=>Applications.ActionFor(2,false,18000)==0);
    Test("stale permit",()=>{var m=new MemoryFilter();int i=0;return !Enforcement.Change(m,true,()=>++i==1)&&m.Blocked;});
+   Test("complete ledger",()=>Enforcement.ExactTargets(new[]{"A","B"},new[]{"b","a"}));
+   Test("partial ledger",()=>!Enforcement.ExactTargets(new[]{"A","B"},new[]{"A"}));
+   Test("duplicate ledger",()=>!Enforcement.ExactTargets(new[]{"A","B"},new[]{"a","A"}));
+   Test("foreign path",()=>!Enforcement.ExactTargets(new[]{"A"},new[]{"X"}));
+   Test("empty ledger",()=>!Enforcement.ExactTargets(new string[0],new string[0]));
+   Test("failed connection transition",()=>Radio.EndsTransition(11)&&!Radio.EndsTransition(9)&&!Radio.EndsTransition(20)&&Radio.EndsTransition(21));
+   Test("resume needs fresh samples",()=>{var gate=new Stability();gate.CanOpen(Rules(),other,0);gate.Reset();return !gate.CanOpen(Rules(),other,3500);});
+   Test("diagnostic privacy",()=>!Program.Diagnostic(new IOException("Sample profile name")).Contains("Sample"));
+   Test("restore keeps usable backup",()=>{
+    string p=Path.Combine("dist","backup-test.json");
+    Files.Save(p,Rules(true));Files.Save(p,Rules(false));File.WriteAllText(p,"{");
+    Files.Save(p,Files.Decode(File.ReadAllBytes(p+".bak")),true);
+    return Files.Decode(File.ReadAllBytes(p)).Strict&&Files.Decode(File.ReadAllBytes(p+".bak")).Strict;
+   });
    Test("39 WPF light and dark rendering",()=>{Render.Capture();return Directory.GetFiles("dist/screens","*.png").Length>=3;});
    Console.WriteLine("{0} executed, {1} passed, {2} failed",n,n-bad,bad);
    return bad==0?0:1;

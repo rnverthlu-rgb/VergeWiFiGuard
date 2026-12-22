@@ -49,6 +49,14 @@ class Hosted {
     Connect(probe,endpoint,10013);
     f.Write(false);Need(f.Read(false));Connect(probe,endpoint,0);
     f.Write(true);Need(f.Read(true));Connect(probe,endpoint,10013);
+    string marker=ledger.GetValueNames().First();
+    string original=(string)ledger.GetValue(marker);
+    try{
+     ledger.DeleteValue(marker);
+     Need(!f.Read(true));
+     try{f.Write(false);throw new Exception("Incomplete plan opened");}catch(InvalidOperationException){}
+    }finally{ledger.SetValue(marker,original);}
+    Need(f.Read(true));Console.WriteLine("partial ledger refused PASS");
     Console.WriteLine("23/24 firewall rule roundtrip PASS");
    }finally{f.Clear();}
    Need(ledger.GetValueNames().Length==0);Connect(probe,endpoint,0);

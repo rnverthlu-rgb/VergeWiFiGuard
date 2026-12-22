@@ -29,16 +29,22 @@ namespace Verge {
     var key=(Guid)Marshal.PtrToStructure(IntPtr.Add(info,8),typeof(Guid));
     lock(switching){
      if(code==9||code==20)switching.Add(key);
-     if(code==10||code==14||code==17||code==21)switching.Remove(key);
+     if(EndsTransition(code))switching.Remove(key);
     }
     invalidate();
    };
    int v;
    if(WlanOpenHandle(2,IntPtr.Zero,out v,out handle)==0)
     Listening=WlanRegisterNotification(handle,8,false,signal,IntPtr.Zero,IntPtr.Zero,IntPtr.Zero)==0;
-   SystemEvents.PowerModeChanged+=Power;
+   try{SystemEvents.PowerModeChanged+=Power;}catch{Dispose();throw;}
   }
-  void Power(object sender,PowerModeChangedEventArgs a){invalidate();}
+  public static bool EndsTransition(int code){
+   return code==10||code==11||code==14||code==17||code==18||code==21;
+  }
+  void Power(object sender,PowerModeChangedEventArgs a){
+   if(a.Mode==PowerModes.Resume)lock(switching)switching.Clear();
+   invalidate();
+  }
   public Sample Read(){
    IntPtr z=IntPtr.Zero,l,h;int v;
    int e=WlanOpenHandle(2,z,out v,out h);if(e!=0)return new Sample(e);
